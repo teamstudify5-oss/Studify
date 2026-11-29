@@ -439,11 +439,50 @@ export function mapCommunityRowToPaper(row: CommunityPyqRow & {
   };
 }
 
+export function isJwtOrAuthError(error: any): boolean {
+  if (!error) return false;
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  const code = String(error?.code ?? '').toUpperCase();
+  const msg = String(error?.message || error?.error_description || error || '').toLowerCase();
+
+  return (
+    status === 401 ||
+    code === 'PGRST301' ||
+    msg.includes('jwt') ||
+    msg.includes('token is expired') ||
+    msg.includes('token expired') ||
+    msg.includes('invalid claim') ||
+    msg.includes('unauthorized')
+  );
+}
+
+export function isTransientFetchError(error: any): boolean {
+  if (!error) return false;
+  const status = Number(error?.status ?? error?.statusCode ?? -1);
+  const msg = String(error?.message || error?.error_description || error || '').toLowerCase();
+
+  if (status === 0 || status === 408 || status === 429 || (status >= 500 && status <= 599)) {
+    return true;
+  }
+
+  return (
+    msg.includes('failed to fetch') ||
+    msg.includes('network') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('aborted') ||
+    msg.includes('load failed') ||
+    msg.includes('econn') ||
+    msg.includes('socket')
+  );
+}
+
 export interface CommunityPyqServiceDependencies {
   supabaseClient?: typeof supabase;
   isCurrentUserAdmin?: () => Promise<boolean>;
   fetchImpl?: typeof fetch;
   tusUploader?: typeof uploadWithTus;
+  retryDelayMs?: number;
 }
 
 export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies) {
@@ -451,35 +490,137 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
   const checkAdmin = deps?.isCurrentUserAdmin ?? (() => supabaseDb.isCurrentUserAdmin());
   const fetchFn = deps?.fetchImpl ?? fetch;
   const tusUploader = deps?.tusUploader ?? uploadWithTus;
+  const retryDelayMs = deps?.retryDelayMs ?? (deps?.supabaseClient ? 0 : 150);
+
+  const filterPublicPapers = (rows: any[]): Paper[] => {
+    const all = (rows || []).map(mapCommunityRowToPaper);
+    // Exclude removed, taken down, or rejected papers from the public library feed
+    return all.filter((p) => p.status !== 'removed' && p.status !== 'rejected');
+  };
+
+  const queryCommunityRows = async (): Promise<{ data: any[] | null; error: any | null }> => {
+    return await client
+      .from('community_pyqs')
+      .select('*')
+      .order('created_at', { ascending: false });
+  };
+
+  const fetchPublicAnonFallback = async (): Promise<{ data: any[] | null; error: Error | null }> => {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      return { data: null, error: new Error('Supabase configuration unavailable for anonymous retry.') };
+    }
+    try {
+      const endpoint = `${SUPABASE_URL}/rest/v1/community_pyqs?select=*&order=created_at.desc`;
+      const res = await fetchFn(endpoint, {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        return { data: null, error: new Error(`Public PYQ request failed with HTTP ${res.status}`) };
+      }
+      const rows = await res.json();
+      if (!Array.isArray(rows)) {
+        return { data: null, error: new Error('Unexpected response format while loading Community PYQs.') };
+      }
+      return { data: rows, error: null };
+    } catch (err: any) {
+      return {
+        data: null,
+        error: err instanceof Error ? err : new Error(String(err)),
+      };
+    }
+  };
 
   return {
     /**
      * Fetch all active Community PYQs with explicit error status so callers can
      * distinguish a genuinely empty library ([]) from a network/database failure.
+     * Includes bounded single retry for transient failures and expired-JWT recovery.
      */
     async fetchCommunityPyqsWithStatus(): Promise<{ papers: Paper[]; error: Error | null }> {
       try {
-        const { data, error } = await client
-          .from('community_pyqs')
-          .select('*')
-          .order('created_at', { ascending: false });
+        let { data, error } = await queryCommunityRows();
 
         if (error) {
-          console.warn('communityPyqService.fetchCommunityPyqs error:', error.message);
-          return { papers: [], error: new Error(error.message) };
+          if (isJwtOrAuthError(error)) {
+            if (typeof client.auth?.refreshSession === 'function') {
+              try {
+                await client.auth.refreshSession();
+                const refreshed = await queryCommunityRows();
+                data = refreshed.data;
+                error = refreshed.error;
+              } catch {
+                // Fall through to anonymous fallback below if applicable
+              }
+            }
+
+            if (error && isJwtOrAuthError(error) && (Boolean(deps?.fetchImpl) || !deps?.supabaseClient)) {
+              const anonRes = await fetchPublicAnonFallback();
+              if (!anonRes.error && anonRes.data) {
+                return {
+                  papers: filterPublicPapers(anonRes.data),
+                  error: null,
+                };
+              }
+            }
+          } else if (isTransientFetchError(error)) {
+            if (retryDelayMs > 0) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+            }
+            const retried = await queryCommunityRows();
+            data = retried.data;
+            error = retried.error;
+          }
         }
 
-        const all = (data || []).map(mapCommunityRowToPaper);
-        // Exclude removed, taken down, or rejected papers from the public library feed
+        if (error) {
+          console.warn('communityPyqService.fetchCommunityPyqs error:', error.message || error);
+          return {
+            papers: [],
+            error: error instanceof Error ? error : new Error(String(error.message || error)),
+          };
+        }
+
         return {
-          papers: all.filter((p) => p.status !== 'removed' && p.status !== 'rejected'),
+          papers: filterPublicPapers(data || []),
           error: null,
         };
       } catch (err: any) {
-        console.warn('Unexpected error in fetchCommunityPyqs:', err);
+        const firstError = err instanceof Error ? err : new Error(String(err));
+        if (isTransientFetchError(firstError)) {
+          try {
+            if (retryDelayMs > 0) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+            }
+            const retried = await queryCommunityRows();
+            if (!retried.error) {
+              return {
+                papers: filterPublicPapers(retried.data || []),
+                error: null,
+              };
+            }
+            const retryErr =
+              retried.error instanceof Error
+                ? retried.error
+                : new Error(String(retried.error.message || retried.error));
+            console.warn('communityPyqService.fetchCommunityPyqs retry error:', retryErr.message);
+            return { papers: [], error: retryErr };
+          } catch (retryThrown: any) {
+            const retryErr = retryThrown instanceof Error ? retryThrown : new Error(String(retryThrown));
+            console.warn('Unexpected error in fetchCommunityPyqs retry:', retryErr);
+            return { papers: [], error: retryErr };
+          }
+        }
+
+        console.warn('Unexpected error in fetchCommunityPyqs:', firstError);
         return {
           papers: [],
-          error: err instanceof Error ? err : new Error(String(err)),
+          error: firstError,
         };
       }
     },

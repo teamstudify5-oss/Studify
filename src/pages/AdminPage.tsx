@@ -441,7 +441,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-divider)] pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--accent-yellow-bg)] text-[var(--color-yellow)] border border-[var(--color-yellow)]/30">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--accent-orange-bg)] text-[var(--color-orange)] border border-[var(--color-orange)]/30">
               Admin & Owner
             </span>
             <span className="text-xs text-[var(--text-secondary)]">{currentUser?.email}</span>
@@ -455,11 +455,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-[var(--surface-main)]/85 backdrop-blur-md p-1 rounded-xl border border-[var(--border-divider)] text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[var(--surface-main)] p-1 rounded-xl border border-[var(--border-divider)] shadow-[var(--shadow-card)] text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('reports')}
-            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer btn-quad-border ${
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'reports'
                 ? 'bg-[var(--accent-red-bg)] text-[var(--color-red)] font-semibold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -474,9 +474,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               setActiveTab('submissions');
               loadModerationPapers();
             }}
-            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer btn-quad-border ${
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'submissions'
-                ? 'bg-[var(--accent-yellow-bg)] text-[var(--color-yellow)] font-semibold'
+                ? 'bg-[var(--accent-orange-bg)] text-[var(--color-orange)] font-semibold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -489,9 +489,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               setActiveTab('removed');
               loadModerationPapers();
             }}
-            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer btn-quad-border ${
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'removed'
-                ? 'bg-rose-500/15 text-rose-400 font-semibold'
+                ? 'bg-[var(--accent-pink-bg)] text-[var(--color-pink)] font-semibold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -504,9 +504,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               setActiveTab('logs');
               loadAuditLogs();
             }}
-            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer btn-quad-border ${
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'logs'
-                ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] font-semibold'
+                ? 'bg-[var(--accent-indigo-bg)] text-[var(--color-indigo)] font-semibold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -551,8 +551,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 onClick={() => setReportFilter('pending')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   reportFilter === 'pending'
-                    ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-divider)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 font-semibold'
+                    : 'btn-outline'
                 }`}
               >
                 Pending ({pendingReportsCount})
@@ -561,8 +561,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 onClick={() => setReportFilter('all')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   reportFilter === 'all'
-                    ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-divider)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 font-semibold'
+                    : 'btn-outline'
                 }`}
               >
                 All Reports ({reports.length})
@@ -572,7 +572,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               onClick={loadReports}
               disabled={isLoadingReports}
-              className="p-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-divider)] flex items-center gap-1 cursor-pointer"
+              className="p-1.5 px-2.5 text-xs btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
               title="Refresh reports list"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingReports ? 'animate-spin' : ''}`} />
@@ -639,7 +639,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </div>
 
                         {report.moderator_notes && (
-                          <div className="text-xs text-[var(--accent-blue)] bg-[var(--accent-blue-bg)] p-2.5 rounded-lg border border-[var(--accent-blue)]/20">
+                          <div className="text-xs text-[var(--text-secondary)] bg-[var(--surface-elevated)] p-2.5 rounded-lg border border-[var(--border-divider)]">
                             Moderator note: {report.moderator_notes}
                           </div>
                         )}
@@ -650,9 +650,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         {targetPaper && (
                           <button
                             onClick={() => onSelectPaper(targetPaper)}
-                            className="px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg transition-colors flex items-center gap-1 border border-[var(--border-divider)] cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                            <Eye className="w-3.5 h-3.5 text-current" />
                             <span>Inspect</span>
                           </button>
                         )}
@@ -680,7 +680,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                             <button
                               onClick={() => handleDismissReport(report)}
-                              className="px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg transition-colors flex items-center gap-1 border border-[var(--border-divider)] cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-medium btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
                             >
                               <span>Dismiss</span>
                             </button>
@@ -722,20 +722,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="flex gap-1.5 text-xs shrink-0">
               <button
                 onClick={() => setSubmissionFilter('pending')}
-                className={`px-3 py-1.5 rounded-lg transition-colors font-medium cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
                   submissionFilter === 'pending'
-                    ? 'bg-[var(--accent-yellow-bg)] text-[var(--color-yellow)] font-semibold'
-                    : 'bg-[var(--surface-main)] border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent-orange-bg)] text-[var(--color-orange)] border border-[var(--color-orange)]/30 font-semibold'
+                    : 'btn-outline'
                 }`}
               >
                 Pending ({pendingSubmissionsCount})
               </button>
               <button
                 onClick={() => setSubmissionFilter('all')}
-                className={`px-3 py-1.5 rounded-lg transition-colors font-medium cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
                   submissionFilter === 'all'
-                    ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] font-semibold'
-                    : 'bg-[var(--surface-main)] border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 font-semibold'
+                    : 'btn-outline'
                 }`}
               >
                 All Active & Pending ({nonRemovedSubmissions.length})
@@ -745,7 +745,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               type="button"
               onClick={loadModerationPapers}
               disabled={isLoadingModeration}
-              className="p-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-divider)] flex items-center gap-1 cursor-pointer"
+              className="p-1.5 px-2.5 text-xs btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingModeration ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -802,7 +802,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       {paper.status !== 'approved' && (
                         <button
                           onClick={() => handleApprove(paper)}
-                          className="px-3 py-1 text-xs font-semibold bg-[var(--color-green)] text-white dark:text-[#1C2530] rounded-lg transition-opacity hover:opacity-90 flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1 text-xs font-semibold btn-success rounded-lg flex items-center gap-1 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Approve</span>
@@ -815,7 +815,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             setRejectModalPaper(paper);
                             setRejectionReason('The scanned pages are incomplete or illegible.');
                           }}
-                          className="px-3 py-1 text-xs font-medium bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 text-[var(--color-red)] rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1 text-xs font-medium bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 text-[var(--color-red)] hover:opacity-90 rounded-lg transition-opacity flex items-center gap-1 cursor-pointer"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                           <span>Reject</span>
@@ -824,9 +824,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                       <button
                         onClick={() => onSelectPaper(paper)}
-                        className="px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg transition-colors flex items-center gap-1 border border-[var(--border-divider)] cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-medium btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                        <Eye className="w-3.5 h-3.5 text-current" />
                         <span>View file</span>
                       </button>
 
@@ -871,7 +871,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               type="button"
               onClick={loadModerationPapers}
               disabled={isLoadingModeration}
-              className="p-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-divider)] flex items-center gap-1 cursor-pointer self-start sm:self-center shrink-0"
+              className="p-1.5 px-2.5 text-xs btn-outline rounded-lg flex items-center gap-1 cursor-pointer self-start sm:self-center shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingModeration ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -883,12 +883,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {removedPapers.map((paper) => (
                 <div
                   key={paper.id}
-                  className="bg-[var(--surface-main)] border border-rose-500/30 rounded-xl p-4 sm:p-5 shadow-xs space-y-2.5"
+                  className="bg-[var(--surface-main)] border border-[var(--color-pink)]/30 rounded-xl p-4 sm:p-5 shadow-[var(--shadow-card)] space-y-2.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-[var(--accent-pink-bg)] text-[var(--color-pink)] border border-[var(--color-pink)]/30">
                           Removed / Unpublished
                         </span>
                         <span className="font-semibold text-[var(--accent-blue)]">{paper.examBoard}</span>
@@ -924,7 +924,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </span>
                       </div>
 
-                      <div className="text-xs text-rose-300 bg-rose-500/10 p-2.5 border border-rose-500/20 rounded-lg">
+                      <div className="text-xs text-[var(--color-red)] bg-[var(--accent-red-bg)] p-2.5 border border-[var(--color-red)]/25 rounded-lg">
                         <strong>Removal Reason:</strong> {paper.removalReason || 'Removed by Administrator'}
                       </div>
                     </div>
@@ -937,7 +937,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           setConfirmRestorePaper(paper);
                         }}
                         disabled={restoringPaperId === paper.id}
-                        className="px-3 py-1.5 text-xs font-semibold bg-[var(--accent-blue)] text-white rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 text-xs font-semibold btn-primary rounded-lg flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>{restoringPaperId === paper.id ? 'Restoring...' : 'Restore Paper'}</span>
@@ -946,9 +946,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectPaper(paper)}
-                        className="px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg transition-colors flex items-center gap-1 border border-[var(--border-divider)] cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-medium btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                        <Eye className="w-3.5 h-3.5 text-current" />
                         <span>Inspect File</span>
                       </button>
 
@@ -987,7 +987,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               onClick={loadAuditLogs}
               disabled={isLoadingLogs}
-              className="p-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-divider)] flex items-center gap-1 cursor-pointer"
+              className="p-1.5 px-2.5 text-xs btn-outline rounded-lg flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLogs ? 'animate-spin' : ''}`} />
               <span>Refresh Logs</span>
@@ -1057,9 +1057,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="reject-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
         >
-          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-sm w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-xl">
+          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-sm w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-popover)]">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-divider)]">
               <h3 id="reject-modal-title" className="font-semibold text-sm text-[var(--text-primary)]">
                 Reject Submission
@@ -1067,7 +1067,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRejectModalPaper(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg cursor-pointer"
+                className="btn-outline p-1 rounded-lg cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -1082,7 +1082,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               rows={3}
-              className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--color-red)] resize-none"
+              className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
               placeholder="Reason for not approving"
             />
 
@@ -1090,14 +1090,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRejectModalPaper(null)}
-                className="px-3 py-1.5 border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 btn-outline rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReject}
-                className="px-3.5 py-1.5 bg-[var(--color-red)] text-white font-semibold rounded-lg transition-opacity hover:opacity-90 shadow-xs cursor-pointer"
+                className="px-3.5 py-1.5 btn-danger font-semibold rounded-lg shadow-xs cursor-pointer"
               >
                 Confirm Rejection
               </button>
@@ -1112,9 +1112,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="takedown-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
         >
-          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-md w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-xl">
+          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-md w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-popover)]">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-divider)]">
               <h3 id="takedown-modal-title" className="font-semibold text-sm text-[var(--color-red)] flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4" />
@@ -1123,7 +1123,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setTakedownModalReport(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg cursor-pointer"
+                className="btn-outline p-1 rounded-lg cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -1142,7 +1142,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 value={takedownReason}
                 onChange={(e) => setTakedownReason(e.target.value)}
                 rows={3}
-                className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--color-red)] resize-none"
+                className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
                 placeholder="Reason recorded in moderation history"
               />
             </div>
@@ -1151,14 +1151,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setTakedownModalReport(null)}
-                className="px-3 py-1.5 border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 btn-outline rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmTakedown}
-                className="px-3.5 py-1.5 bg-[var(--color-red)] text-white font-semibold rounded-lg transition-opacity hover:opacity-90 shadow-xs cursor-pointer"
+                className="px-3.5 py-1.5 btn-danger font-semibold rounded-lg shadow-xs cursor-pointer"
               >
                 Execute Takedown
               </button>
@@ -1173,9 +1173,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="suspend-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
         >
-          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-md w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-xl">
+          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-md w-full p-5 space-y-3.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-popover)]">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-divider)]">
               <h3 id="suspend-modal-title" className="font-semibold text-sm text-[var(--color-red)] flex items-center gap-1.5">
                 <UserX className="w-4 h-4" />
@@ -1184,7 +1184,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSuspendModalUser(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg cursor-pointer"
+                className="btn-outline p-1 rounded-lg cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -1219,7 +1219,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 value={suspensionReason}
                 onChange={(e) => setSuspensionReason(e.target.value)}
                 rows={3}
-                className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--color-red)] resize-none"
+                className="w-full p-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
                 placeholder="Specific violation details"
               />
             </div>
@@ -1228,14 +1228,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSuspendModalUser(null)}
-                className="px-3 py-1.5 border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 btn-outline rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSuspend}
-                className="px-3.5 py-1.5 bg-[var(--color-red)] text-white font-semibold rounded-lg transition-opacity hover:opacity-90 shadow-xs cursor-pointer"
+                className="px-3.5 py-1.5 btn-danger font-semibold rounded-lg shadow-xs cursor-pointer"
               >
                 Apply Suspension
               </button>
@@ -1249,9 +1249,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="factory-reset-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
         >
-          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-lg w-full p-5 space-y-4 text-xs text-[var(--text-primary)] shadow-xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl max-w-lg w-full p-5 space-y-4 text-xs text-[var(--text-primary)] shadow-[var(--shadow-popover)] max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-divider)]">
               <h3 id="factory-reset-title" className="font-semibold text-sm text-[var(--color-red)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4" />
@@ -1260,7 +1260,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFactoryResetOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg cursor-pointer"
+                className="btn-outline p-1 rounded-lg cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -1322,7 +1322,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   value={resetConfirmationInput}
                   onChange={(e) => setResetConfirmationInput(e.target.value)}
                   placeholder="RESET STUDIFY TEST DATA"
-                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-red)]"
+                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)]"
                 />
               </div>
 
@@ -1330,14 +1330,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsFactoryResetOpen(false)}
-                  className="px-3 py-1.5 border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 btn-outline rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isExecutingReset || resetConfirmationInput !== 'RESET STUDIFY TEST DATA'}
-                  className="px-3.5 py-1.5 bg-[var(--color-red)] text-white font-semibold rounded-lg transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                  className="px-3.5 py-1.5 btn-danger font-semibold rounded-lg disabled:opacity-40 cursor-pointer"
                 >
                   {isExecutingReset ? 'Resetting...' : 'Execute Factory Reset'}
                 </button>

@@ -45,7 +45,7 @@ export const SymmetricalBackgroundAura: React.FC<{ scrollFactor?: number }> = ({
   return (
     <svg
       viewBox="0 0 1000 600"
-      className="w-full h-full text-white/15 pointer-events-none select-none transition-transform duration-700 ease-out"
+      className="w-full h-full text-[var(--text-muted)] pointer-events-none select-none transition-transform duration-700 ease-out"
       style={{
         transform: `translate3d(0, ${scrollFactor * -30}px, 0)`,
       }}
@@ -91,10 +91,10 @@ export const Scene1Problem: React.FC<{
   const paperShift = isReducedMotion ? 0 : scrollProgress * -8;
 
   return (
-    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none">
+    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none rounded-2xl border border-[var(--border-divider)] bg-[#18191B] shadow-[var(--shadow-card)] overflow-hidden p-2">
       <svg
         viewBox="0 0 700 440"
-        className="w-full h-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)]"
+        className="w-full h-full"
         aria-label="Symmetrical 18th-century engraving of a student at a study desk with books and question papers"
       >
         {/* Background Symmetrical Etched Arch & Bookshelf */}
@@ -251,10 +251,10 @@ export const Scene2Search: React.FC<{
   isReducedMotion?: boolean;
 }> = ({ isReducedMotion = false }) => {
   return (
-    <div className="relative w-full max-w-2xl mx-auto aspect-[16/9] select-none">
+    <div className="relative w-full max-w-2xl mx-auto aspect-[16/9] select-none rounded-2xl border border-[var(--border-divider)] bg-[#18191B] shadow-[var(--shadow-card)] overflow-hidden p-2">
       <svg
         viewBox="0 0 800 450"
-        className="w-full h-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)]"
+        className="w-full h-full"
         aria-label="Symmetrical composition of four students arranged around a central motif of question papers and books"
       >
         {/* Background Symmetrical Frame */}
@@ -405,10 +405,10 @@ export const Scene3Discovery: React.FC<{
   const orderShift = (1 - align) * 12;
 
   return (
-    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none">
+    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none rounded-2xl border border-[var(--border-divider)] bg-[#18191B] shadow-[var(--shadow-card)] overflow-hidden p-2">
       <svg
         viewBox="0 0 700 440"
-        className="w-full h-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)]"
+        className="w-full h-full"
         aria-label="Symmetrical engraving showing organized question papers with the Studify wordmark"
       >
         {/* Background Symmetrical Radiant Linework */}
@@ -503,10 +503,10 @@ export const Scene4Commitment: React.FC<{
   const subtleShift = isReducedMotion ? 0 : scrollProgress * -5;
 
   return (
-    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none">
+    <div className="relative w-full max-w-xl mx-auto aspect-[16/10] select-none rounded-2xl border border-[var(--border-divider)] bg-[#18191B] shadow-[var(--shadow-card)] overflow-hidden p-2">
       <svg
         viewBox="0 0 700 440"
-        className="w-full h-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)]"
+        className="w-full h-full"
         aria-label="Symmetrical 18th-century engraving of the focused student studying with clear question papers"
       >
         {/* Background Symmetrical Arch (Harmonious with Scene 1) */}

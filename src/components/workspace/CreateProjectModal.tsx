@@ -99,7 +99,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
       onClick={handleClose}
       role="presentation"
     >
@@ -107,12 +107,14 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-project-modal-title"
-        className="w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl shadow-xl p-5 sm:p-6 space-y-4 text-[var(--text-primary)]"
+        className="w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-xl shadow-[var(--shadow-popover)] p-5 sm:p-6 space-y-4 text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-divider)] pb-3">
-          <div className="flex items-center gap-2">
-            <FolderPlus className="w-4 h-4 text-[var(--accent-blue)] shrink-0" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/30 flex items-center justify-center shrink-0">
+              <FolderPlus className="w-4 h-4" />
+            </div>
             <div>
               <h3 id="create-project-modal-title" className="text-base font-semibold text-[var(--text-primary)]">
                 Create New Project
@@ -128,7 +130,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             type="button"
             onClick={handleClose}
             disabled={isCreating}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1 disabled:opacity-50"
+            className="btn-outline cursor-pointer p-1.5 rounded-lg disabled:opacity-50"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -145,7 +147,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1 font-medium">
-              Project Name <span className="text-[var(--accent-blue)]">*</span>
+              Project Name <span className="text-[var(--color-blue)]">*</span>
             </label>
             <input
               type="text"
@@ -155,7 +157,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               placeholder="e.g. Modern Physics Notes, Research Hub, Q1 Exam Prep"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors"
+              className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] transition-colors"
             />
           </div>
 
@@ -171,7 +173,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   ? '− Optional Details (Subject, Board, Target Date)'
                   : '+ Optional Details (Subject, Board, Target Date)'}
               </span>
-              <span className="text-[11px] text-[var(--accent-blue)] font-medium">
+              <span className="text-[11px] text-[var(--text-secondary)] font-medium">
                 {showOptionalDetails ? 'Hide' : 'Add Details'}
               </span>
             </button>
@@ -188,7 +190,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                       placeholder="e.g. Science, Math"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                     />
                   </div>
                   <div>
@@ -198,7 +200,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                     <select
                       value={board}
                       onChange={(e) => setBoard(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)]"
+                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)]"
                     >
                       <option value="">None / Not Applicable</option>
                       <option value="CBSE">CBSE</option>
@@ -222,7 +224,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                       placeholder="e.g. Midterms / Entrance"
                       value={targetExam}
                       onChange={(e) => setTargetExam(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                     />
                   </div>
                   <div>
@@ -233,7 +235,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                       type="date"
                       value={targetDate}
                       onChange={(e) => setTargetDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)]"
+                      className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)]"
                     />
                   </div>
                 </div>
@@ -247,7 +249,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                     placeholder="What is your focus for this project? (Optional)"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] resize-none"
+                    className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
                   />
                 </div>
               </div>
@@ -265,8 +267,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   onClick={() => setNextStep('notes')}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     nextStep === 'notes'
-                      ? 'bg-[var(--accent-blue-bg)] border-[var(--accent-blue)]/40 text-[var(--accent-blue)]'
-                      : 'bg-[var(--surface-main)] border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--accent-blue-bg)] border-[var(--color-blue)]/30 text-[var(--color-blue)]'
+                      : 'btn-outline'
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -277,11 +279,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   onClick={() => setNextStep('capture')}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     nextStep === 'capture'
-                      ? 'bg-[var(--accent-yellow-bg)] border-[var(--color-yellow)]/40 text-[var(--color-yellow)]'
-                      : 'bg-[var(--surface-main)] border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--accent-orange-bg)] border-[var(--color-orange)]/30 text-[var(--color-orange)]'
+                      : 'btn-outline'
                   }`}
                 >
-                  <Zap className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
                   <span>Quick Capture</span>
                 </button>
               </div>
@@ -293,14 +295,14 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               type="button"
               onClick={handleClose}
               disabled={isCreating}
-              className="px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] cursor-pointer disabled:opacity-50"
+              className="btn-outline px-3.5 py-1.5 text-xs rounded-lg cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isCreating || !title.trim()}
-              className="px-4 py-1.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg shadow-xs transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="btn-primary px-4 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {isCreating ? (
                 <>

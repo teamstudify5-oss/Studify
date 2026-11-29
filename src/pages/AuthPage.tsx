@@ -22,7 +22,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <button
           type="button"
           onClick={onNavigateToHome}
-          className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-blue)] transition-colors group cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+          className="btn-outline inline-flex items-center gap-2 text-xs group cursor-pointer px-3 py-1.5 rounded-lg"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           <span>Back to Studify</span>
@@ -31,7 +31,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <button
           type="button"
           onClick={onNavigateToBrowse}
-          className="text-xs text-[var(--accent-blue)] hover:underline transition-colors cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+          className="btn-outline text-xs cursor-pointer px-3 py-1.5 rounded-lg"
         >
           Explore Library
         </button>

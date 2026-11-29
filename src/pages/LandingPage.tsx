@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, BookOpen, Bookmark, UploadCloud, ArrowRight, Star, CheckCircle2 } from 'lucide-react';
+import { Search, BookOpen, Bookmark, UploadCloud, ArrowRight, Star, CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
 import { Paper } from '../types';
 import { AppPerformanceFeedbackSection } from '../components/AppPerformanceFeedbackSection';
 
@@ -7,12 +7,18 @@ interface LandingPageProps {
   onNavigateToSearch: () => void;
   onSelectPaper: (paper: Paper) => void;
   samplePapers: Paper[];
+  isLoadingPapers?: boolean;
+  papersError?: string | null;
+  onRetryLoadPapers?: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigateToSearch,
   onSelectPaper,
   samplePapers,
+  isLoadingPapers = false,
+  papersError = null,
+  onRetryLoadPapers,
 }) => {
   // Mechanism: Sort papers by ratings descending, displaying the top 3 highest-rated papers
   const showcasePapers = [...samplePapers]
@@ -28,7 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Left Column: Core Message */}
           <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
             {/* Introductory Label — Clean unboxed text, no loud pill capsules */}
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[var(--accent-blue)]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[var(--color-blue)]">
               <BookOpen className="w-3.5 h-3.5" />
               <span>Free & Open Study Repository</span>
             </div>
@@ -36,7 +42,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Main Heading */}
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[var(--text-primary)] tracking-tight leading-[1.14]">
               Previous Year Questions.{' '}
-              <span className="text-[var(--accent-blue)]">
+              <span className="text-[var(--color-blue)]">
                 Organized & Solved.
               </span>
             </h1>
@@ -51,7 +57,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToSearch}
-                className="px-5 py-2.5 sm:px-6 sm:py-3 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 shrink-0 cursor-pointer btn-quad-border"
+                className="px-5 py-2.5 sm:px-6 sm:py-3 btn-primary text-xs sm:text-sm font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 shrink-0 cursor-pointer"
               >
                 <span>Browse Question Papers</span>
                 <ArrowRight className="w-4 h-4" />
@@ -60,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToSearch}
-                className="px-5 py-2.5 sm:px-6 sm:py-3 bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] text-[var(--text-primary)] text-xs sm:text-sm font-medium rounded-xl transition-all shrink-0 cursor-pointer btn-quad-border"
+                className="px-5 py-2.5 sm:px-6 sm:py-3 btn-charcoal text-xs sm:text-sm font-medium rounded-xl shrink-0 cursor-pointer shadow-xs"
               >
                 Explore Syllabus Topics
               </button>
@@ -74,7 +80,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <span className="text-[var(--border-divider)]">·</span>
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-blue)]" />
                 <span>Free PDFs</span>
               </div>
             </div>
@@ -83,18 +89,61 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Right Column: Clean floating document cards */}
           <div className="lg:col-span-5 relative">
             <div className="relative space-y-3 max-w-md mx-auto">
-              {showcasePapers.length > 0 ? (
+              {isLoadingPapers && showcasePapers.length === 0 ? (
+                <div className="space-y-3" aria-label="Loading featured question papers">
+                  {[0, 1, 2].map((skeletonIdx) => (
+                    <div
+                      key={skeletonIdx}
+                      className={`bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 space-y-2.5 animate-pulse shadow-[var(--shadow-card)] ${
+                        skeletonIdx === 1 ? 'lg:translate-x-2' : skeletonIdx === 2 ? 'lg:-translate-x-1' : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="h-3 w-32 rounded bg-[var(--surface-secondary)]" />
+                        <div className="h-3 w-12 rounded bg-[var(--surface-secondary)]" />
+                      </div>
+                      <div className="h-4 w-3/4 rounded bg-[var(--surface-secondary)]" />
+                      <div className="pt-2 border-t border-[var(--border-divider)] flex items-center justify-between">
+                        <div className="h-3 w-28 rounded bg-[var(--surface-secondary)]" />
+                        <div className="h-3 w-16 rounded bg-[var(--surface-secondary)]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : papersError && showcasePapers.length === 0 ? (
+                <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-7 text-center space-y-3 shadow-[var(--shadow-card)]">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-red-bg)] text-[var(--color-red)] flex items-center justify-center mx-auto">
+                    <AlertCircle className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Could Not Load Question Papers
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto">
+                    {papersError}
+                  </p>
+                  {onRetryLoadPapers && (
+                    <button
+                      type="button"
+                      onClick={onRetryLoadPapers}
+                      className="btn-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+                </div>
+              ) : showcasePapers.length > 0 ? (
                 showcasePapers.map((paper, index) => (
                   <div
                     key={paper.id}
                     onClick={() => onSelectPaper(paper)}
-                    className={`bg-[var(--surface-main)]/85 backdrop-blur-md hover:bg-[var(--surface-elevated)]/90 border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md ${
+                    className={`bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 transition-all duration-200 cursor-pointer shadow-[var(--shadow-card)] hover:shadow-md ${
                       index === 1 ? 'lg:translate-x-2' : index === 2 ? 'lg:-translate-x-1' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-2 text-xs">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                        <span className="font-semibold text-[var(--accent-blue)]">{paper.examBoard}</span>
+                        <span className="font-semibold text-[var(--color-blue)]">{paper.examBoard}</span>
                         <span className="text-[var(--text-muted)] opacity-60">·</span>
                         <span>{paper.grade}</span>
                         <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -118,7 +167,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className="font-mono text-[11px] text-[var(--text-muted)]">
                         {paper.totalMarks && paper.totalMarks > 0 ? `${paper.totalMarks} Marks · ` : ''}{paper.subject}
                       </span>
-                      <span className="text-[var(--accent-blue)] font-medium hover:underline text-[11px] flex items-center gap-0.5">
+                      <span className="text-[var(--color-blue)] font-medium hover:underline text-[11px] flex items-center gap-0.5">
                         <span>View Paper</span>
                         <span>→</span>
                       </span>
@@ -126,8 +175,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 ))
               ) : (
-                <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-7 text-center space-y-3 shadow-xs">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center mx-auto">
+                <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-7 text-center space-y-3 shadow-[var(--shadow-card)]">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-blue-bg)] text-[var(--color-blue)] flex items-center justify-center mx-auto">
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -139,7 +188,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToSearch}
-                    className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-blue)] hover:underline font-semibold pt-1 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[var(--color-blue)] hover:underline font-semibold pt-1 cursor-pointer"
                   >
                     <span>Explore Question Papers</span>
                     <span>→</span>
@@ -164,8 +213,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* 1. Find the paper you need */}
-          <div className="bg-[var(--surface-main)]/80 backdrop-blur-md hover:bg-[var(--surface-elevated)]/90 border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-xs">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center">
+          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
+            <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] flex items-center justify-center">
               <Search className="w-4 h-4" />
             </div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
@@ -177,8 +226,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* 2. Your study library */}
-          <div className="bg-[var(--surface-main)]/80 backdrop-blur-md hover:bg-[var(--surface-elevated)]/90 border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-xs">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-green-bg)] text-[var(--color-green)] flex items-center justify-center">
+          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
+            <div className="w-9 h-9 rounded-lg bg-[var(--accent-teal-bg)] text-[var(--color-teal)] flex items-center justify-center">
               <Bookmark className="w-4 h-4" />
             </div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
@@ -190,8 +239,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* 3. Share useful resources */}
-          <div className="bg-[var(--surface-main)]/80 backdrop-blur-md hover:bg-[var(--surface-elevated)]/90 border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-xs">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-yellow-bg)] text-[var(--color-yellow)] flex items-center justify-center">
+          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
+            <div className="w-9 h-9 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] flex items-center justify-center">
               <UploadCloud className="w-4 h-4" />
             </div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
@@ -211,7 +260,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Call to Action Banner */}
       <section className="px-4 sm:px-6 max-w-4xl mx-auto">
-        <div className="rounded-2xl bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] p-8 sm:p-10 text-center space-y-4 shadow-sm">
+        <div className="rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] p-8 sm:p-10 text-center space-y-4 shadow-[var(--shadow-card)]">
           <h3 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
             Ready to find your next paper?
           </h3>
@@ -224,7 +273,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onNavigateToSearch}
-              className="px-6 py-2.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer btn-quad-border"
+              className="px-6 py-2.5 btn-charcoal text-xs sm:text-sm font-semibold rounded-xl shadow-xs cursor-pointer"
             >
               Explore PYQs
             </button>

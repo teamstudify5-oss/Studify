@@ -421,19 +421,19 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors group cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+          className="btn-outline inline-flex items-center gap-2 text-xs font-medium group cursor-pointer px-3 py-1.5 rounded-lg"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           <span>Back to question papers</span>
         </button>
 
-        <div className="bg-[var(--surface-main)] border border-rose-500/35 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm animate-in fade-in">
+        <div className="bg-[var(--surface-main)] border border-[var(--color-red)]/35 rounded-2xl p-6 sm:p-8 space-y-4 shadow-[var(--shadow-card)] animate-in fade-in">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 text-rose-400">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 flex items-center justify-center shrink-0 text-[var(--color-red)]">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-red)]">
                 Official Administrator Notice
               </span>
               <h1 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">
@@ -451,8 +451,8 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-1.5 text-xs">
-            <div className="font-semibold text-rose-300">
+          <div className="p-4 rounded-xl bg-[var(--accent-red-bg)] border border-[var(--color-red)]/25 space-y-1.5 text-xs">
+            <div className="font-semibold text-[var(--color-red)]">
               This question paper has been unpublished by an administrator and is no longer available for preview or download.
             </div>
             <div className="text-[var(--text-primary)] whitespace-pre-line">
@@ -477,7 +477,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors group cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+          className="btn-outline inline-flex items-center gap-2 text-xs font-medium group cursor-pointer px-3 py-1.5 rounded-lg"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           <span>Back to question papers</span>
@@ -489,10 +489,10 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             <button
               type="button"
               onClick={() => setIsEditModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer btn-quad-border"
+              className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               title="Edit this submission"
             >
-              <Edit2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+              <Edit2 className="w-3.5 h-3.5 text-current" />
               <span>Edit</span>
             </button>
           )}
@@ -504,7 +504,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                 setIsDeleteConfirmOpen(true);
               }}
               disabled={isDeleting}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--accent-red-bg)] text-[var(--color-red)] hover:opacity-90 border border-[var(--color-red)]/30 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 btn-quad-border"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--accent-red-bg)] text-[var(--color-red)] hover:opacity-90 border border-[var(--color-red)]/30 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="Delete submission permanently"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -517,7 +517,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             <button
               type="button"
               onClick={() => setIsAdminRemoveModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-red-bg)] hover:opacity-90 text-[var(--color-red)] border border-[var(--color-red)]/30 transition-colors flex items-center gap-1.5 cursor-pointer"
               title="Administrator: Remove paper from library with mandatory reason"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
@@ -533,7 +533,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                 setIsRestoreConfirmOpen(true);
               }}
               disabled={isRestoringAdmin}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-blue)] hover:opacity-90 text-white transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="btn-primary px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="Administrator: Restore paper back to published library"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -544,30 +544,30 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
           <button
             type="button"
             onClick={() => setIsReportModalOpen(true)}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--color-red)] transition-colors flex items-center gap-1.5 cursor-pointer btn-quad-border"
+            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--color-red)] hover:bg-[var(--accent-red-bg)] flex items-center gap-1.5 cursor-pointer"
             title="Report this paper and send removal request to the uploader"
           >
-            <ShieldAlert className="w-3.5 h-3.5" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[var(--color-red)]" />
             <span className="hidden sm:inline">Request Removal</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsAddToProjectOpen(true)}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer btn-quad-border"
+            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer"
             title="Attach to a Study Project"
           >
-            <FolderPlus className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <FolderPlus className="w-3.5 h-3.5 text-current" />
             <span className="hidden sm:inline">Add to Project</span>
           </button>
 
           <button
             type="button"
             onClick={(e) => onBookmarkPaper(currentPaper, e)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer btn-quad-border ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               isBookmarked
-                ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] border border-[var(--accent-blue)]/30'
-                : 'bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
+                : 'btn-outline'
             }`}
           >
             <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -578,7 +578,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             type="button"
             disabled={isDownloading}
             onClick={() => onDownloadPaper(currentPaper)}
-            className="px-3 py-1.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg transition-opacity shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60 btn-quad-border"
+            className="btn-success px-3.5 py-1.5 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{downloadActionLabel}</span>
@@ -602,10 +602,10 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
 
       {/* Moderation Warning Banner for Removed Papers (Admin / Uploader view) */}
       {isPaperRemoved && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-in fade-in">
+        <div className="p-4 rounded-xl bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 text-[var(--color-red)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-in fade-in">
           <div className="space-y-1">
             <div className="font-bold flex items-center gap-2 text-sm">
-              <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
+              <ShieldAlert className="w-4 h-4 text-[var(--color-red)] shrink-0" />
               <span>Removed / Unpublished by Administrator</span>
             </div>
             <div className="text-xs text-[var(--text-secondary)] whitespace-pre-line pl-6 font-mono">
@@ -619,7 +619,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                 setAdminRestoreError(null);
                 setIsRestoreConfirmOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-blue)] text-white hover:opacity-90 flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+              className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Restore Paper</span>
@@ -629,10 +629,10 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
       )}
 
       {/* Document Header Card */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-5 sm:p-7 space-y-4 shadow-xs">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 sm:p-7 space-y-4 shadow-[var(--shadow-card)]">
         {/* Metadata Strip */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-          <span className="font-semibold text-[var(--accent-blue)]">{currentPaper.examBoard}</span>
+          <span className="font-semibold text-[var(--color-blue)]">{currentPaper.examBoard}</span>
           <span className="text-[var(--text-muted)] opacity-60">·</span>
           <span>{currentPaper.grade}</span>
           <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -662,18 +662,18 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
           <div className="flex items-center gap-4 text-[var(--text-secondary)] font-mono text-[11px]">
             {currentPaper.totalMarks && currentPaper.totalMarks > 0 ? (
               <div className="flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                <Award className="w-3.5 h-3.5 text-[var(--color-blue)]" />
                 <span>{currentPaper.totalMarks} Marks</span>
               </div>
             ) : null}
             {currentPaper.timeAllowedMinutes && currentPaper.timeAllowedMinutes > 0 ? (
               <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[var(--color-green)]" />
+                <Clock className="w-3.5 h-3.5 text-[var(--color-teal)]" />
                 <span>{currentPaper.timeAllowedMinutes / 60} Hours</span>
               </div>
             ) : null}
             <div className="flex items-center gap-1 text-[var(--color-yellow)]">
-              <Star className={`w-3.5 h-3.5 ${currentPaper.rating ? 'fill-current' : 'opacity-40'}`} />
+              <Star className={`w-3.5 h-3.5 ${currentPaper.rating ? 'fill-[var(--solid-yellow)] text-[var(--solid-yellow)]' : 'opacity-40'}`} />
               <span>
                 {currentPaper.rating
                   ? `${currentPaper.rating} (${currentPaper.ratingCount || 1})`
@@ -718,7 +718,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
       </div>
 
       {/* SECTION: RATINGS & REVIEWS */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 space-y-5 shadow-[var(--shadow-card)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -731,7 +731,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
 
           <div className="flex items-center gap-2 bg-[var(--surface-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-divider)]">
             <div className="flex items-center gap-1 text-[var(--color-yellow)] font-mono text-sm font-semibold">
-              <Star className={`w-3.5 h-3.5 ${currentPaper.rating ? 'fill-current' : 'opacity-50'}`} />
+              <Star className={`w-3.5 h-3.5 ${currentPaper.rating ? 'fill-[var(--solid-yellow)] text-[var(--solid-yellow)]' : 'opacity-50'}`} />
               <span>{currentPaper.rating ? currentPaper.rating : '—'}</span>
             </div>
             <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -744,7 +744,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         </div>
 
         {/* Submit Review Form */}
-        <form onSubmit={handleReviewSubmit} className="bg-[var(--surface-elevated)]/70 border border-[var(--border-divider)] rounded-xl p-4 space-y-3 text-xs">
+        <form onSubmit={handleReviewSubmit} className="bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-xl p-4 space-y-3 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <span className="font-medium text-[var(--text-primary)]">Rate this paper:</span>
             
@@ -761,7 +761,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                   <Star
                     className={`w-4 h-4 ${
                       s <= selectedStars
-                        ? 'fill-[var(--color-yellow)] text-[var(--color-yellow)]'
+                        ? 'fill-[var(--solid-yellow)] text-[var(--solid-yellow)]'
                         : 'text-[var(--text-muted)] opacity-40'
                     }`}
                   />
@@ -778,7 +778,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                 value={reviewerName}
                 onChange={(e) => setReviewerName(e.target.value)}
                 placeholder="Your name (optional)"
-                className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] text-xs"
+                className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] text-xs"
               />
             </div>
             <div className="sm:col-span-2">
@@ -787,7 +787,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 placeholder="Add a helpful note (e.g. Good numerical coverage for Section B)"
-                className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] text-xs"
+                className="w-full px-2.5 py-1.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] text-xs"
               />
             </div>
           </div>
@@ -813,7 +813,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             <button
               type="submit"
               disabled={isSubmittingReview}
-              className="px-3.5 py-1.5 bg-[var(--accent-blue)] text-white font-semibold rounded-lg transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer text-xs btn-quad-border"
+              className="btn-primary px-3.5 py-1.5 font-semibold rounded-lg disabled:opacity-50 cursor-pointer text-xs"
             >
               {isSubmittingReview ? 'Saving...' : hasExistingUserRating ? 'Update Rating' : 'Submit Rating'}
             </button>
@@ -832,7 +832,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
               <button
                 type="button"
                 onClick={() => loadRatingsForPaper(currentPaper.id)}
-                className="px-2.5 py-1 rounded bg-[var(--surface-main)] border border-[var(--border-divider)] text-[var(--text-primary)] font-medium cursor-pointer shrink-0"
+                className="btn-outline px-2.5 py-1 rounded font-medium cursor-pointer shrink-0"
               >
                 Retry
               </button>
@@ -841,7 +841,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             currentPaper.reviews.map((r) => (
               <div
                 key={r.id}
-                className="bg-[var(--surface-elevated)]/60 border border-[var(--border-divider)] rounded-lg p-3 text-xs space-y-1"
+                className="bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-lg p-3 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
@@ -851,12 +851,12 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                       {new Date(r.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <div className="flex items-center gap-0.5 text-[var(--color-yellow)]">
+                  <div className="flex items-center gap-0.5 text-[var(--solid-yellow)]">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
                         key={i}
                         className={`w-3 h-3 ${
-                          i < r.stars ? 'fill-current' : 'opacity-30'
+                          i < r.stars ? 'fill-current' : 'text-[var(--text-muted)] opacity-30'
                         }`}
                       />
                     ))}
@@ -878,7 +878,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
       </div>
 
       {/* SECTION: DISCUSSION & COMMENTS */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 space-y-5 shadow-[var(--shadow-card)]">
         <div>
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Discussion & Questions
@@ -896,7 +896,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
               onChange={(e) => setCommentText(e.target.value)}
               rows={3}
               placeholder="Ask about a specific question or solution step..."
-              className="w-full p-3 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] resize-none"
+              className="w-full p-3 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
             />
             <div className="flex items-center justify-between">
               {commentSubmitted ? (
@@ -907,7 +907,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
               <button
                 type="submit"
                 disabled={!commentText.trim()}
-                className="px-3.5 py-1.5 bg-[var(--accent-blue)] text-white text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer btn-quad-border"
+                className="btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Post Comment</span>
@@ -915,8 +915,8 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             </div>
           </form>
         ) : (
-          <div className="bg-[var(--surface-elevated)]/70 border border-[var(--border-divider)] rounded-xl p-5 text-center space-y-2.5">
-            <MessageSquare className="w-6 h-6 text-[var(--accent-blue)] mx-auto opacity-70" />
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-xl p-5 text-center space-y-2.5">
+            <MessageSquare className="w-6 h-6 text-[var(--color-blue)] mx-auto opacity-80" />
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">Join the Question Discussion</h3>
             <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
               Sign in to ask questions, help fellow students with answers, and bookmark papers.
@@ -924,7 +924,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             <button
               type="button"
               onClick={onRequireLogin}
-              className="px-4 py-1.5 bg-[var(--accent-blue)] text-white text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 cursor-pointer btn-quad-border"
+              className="btn-primary px-4 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
             >
               Sign In to Comment
             </button>
@@ -937,7 +937,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             currentPaper.comments.map((c) => (
               <div
                 key={c.id}
-                className="bg-[var(--surface-elevated)]/60 border border-[var(--border-divider)] rounded-lg p-3 text-xs space-y-1"
+                className="bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-lg p-3 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[var(--text-primary)]">{c.authorName}</span>
@@ -968,7 +968,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="text-xs text-[var(--accent-blue)] hover:underline flex items-center gap-1 cursor-pointer px-2.5 py-1 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+              className="btn-outline text-xs font-medium flex items-center gap-1 cursor-pointer px-2.5 py-1 rounded-lg"
             >
               <span>View all</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1043,11 +1043,11 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
 
       {/* Studify Team Administrator Removal Modal */}
       {isAdminRemoveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)]">
+          <div className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl p-6 max-w-md w-full shadow-[var(--shadow-popover)] space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-rose-500" />
+                <ShieldAlert className="w-4 h-4 text-[var(--color-red)]" />
                 <span>Remove Paper as Administrator</span>
               </h3>
               <button
@@ -1056,7 +1056,8 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                   setIsAdminRemoveModalOpen(false);
                   setAdminRemoveError(null);
                 }}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="btn-outline p-1.5 rounded-lg cursor-pointer"
+                aria-label="Close removal dialog"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1077,12 +1078,12 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                   placeholder="e.g. Copyright infringement / Low scan quality / Inappropriate content"
                   rows={3}
                   required
-                  className="w-full p-2.5 text-xs rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-primary)] focus:outline-none focus:border-rose-500 placeholder-[var(--text-muted)]"
+                  className="w-full p-2.5 text-xs rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)] placeholder-[var(--text-muted)]"
                 />
               </div>
 
               {adminRemoveError && (
-                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+                <div className="p-2.5 rounded-lg bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 text-[var(--color-red)] text-xs">
                   {adminRemoveError}
                 </div>
               )}
@@ -1094,14 +1095,14 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
                     setIsAdminRemoveModalOpen(false);
                     setAdminRemoveError(null);
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] cursor-pointer"
+                  className="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isRemovingAdmin || !adminRemovalReason.trim()}
-                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer shadow-xs transition-opacity"
+                  className="btn-danger px-4 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {isRemovingAdmin ? 'Removing...' : 'Confirm Removal'}
                 </button>

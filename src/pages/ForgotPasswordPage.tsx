@@ -55,7 +55,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
       <div className="w-full max-w-sm">
         <button
           onClick={() => (onNavigateToHome ? onNavigateToHome() : onNavigateToLogin())}
-          className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-6 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs mb-6 cursor-pointer px-3 py-1.5 rounded-lg btn-neutral"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to log in</span>
@@ -99,7 +99,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                       disabled={isLoading}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="student@example.com"
-                      className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-secondary)] transition-colors disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full mt-2 py-2.5 px-4 bg-[var(--accent-blue)] hover:opacity-90 text-white dark:text-[#1C2530] text-xs font-semibold rounded-lg transition-opacity disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="w-full mt-2 py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {isLoading ? (
                     <>
@@ -134,23 +134,23 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
           {step === 'success' && (
             <div className="text-center py-4 space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-xl bg-[var(--accent-green-bg)] border border-[var(--color-green)]/30 text-[var(--color-green)] flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
 
               <div className="space-y-1.5">
-                <h2 className="text-xl font-semibold text-white">
+                <h2 className="text-xl font-semibold text-[var(--text-primary)]">
                   Reset link sent
                 </h2>
-                <p className="text-xs sm:text-sm text-neutral-400 max-w-xs mx-auto">
-                  If an account exists for <span className="text-white font-medium">{email}</span>, you will receive an email with instructions to reset your password.
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xs mx-auto">
+                  If an account exists for <span className="text-[var(--text-primary)] font-medium">{email}</span>, you will receive an email with instructions to reset your password.
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => onNavigateToLogin(email)}
-                className="w-full py-2.5 px-4 bg-white hover:bg-neutral-200 text-black text-xs sm:text-sm font-semibold rounded-xl transition-all mt-4 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs sm:text-sm font-semibold rounded-xl transition-colors mt-4 cursor-pointer"
               >
                 Return to log in
               </button>

@@ -42,7 +42,7 @@ const PartialStarRow: React.FC<{ value: number; sizeClass?: string }> = ({
                 style={{ width: `${fillPercent}%` }}
               >
                 <Star
-                  className={`${sizeClass} text-[var(--color-yellow)] fill-[var(--color-yellow)]`}
+                  className={`${sizeClass} text-[var(--solid-yellow)] fill-[var(--solid-yellow)]`}
                   aria-hidden="true"
                 />
               </span>
@@ -207,9 +207,9 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsBottomSheetOpen(true)}
-          className="btn-quad-border px-4 py-2.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-xs shrink-0 whitespace-nowrap self-start sm:self-auto"
+          className="px-4 py-2.5 btn-charcoal text-xs sm:text-sm font-semibold rounded-xl flex items-center gap-2 cursor-pointer shadow-xs shrink-0 whitespace-nowrap self-start sm:self-auto"
         >
-          <MessageSquarePlus className="w-4 h-4 shrink-0" />
+          <MessageSquarePlus className="w-4 h-4 text-[var(--color-orange)] shrink-0" />
           <span>
             {summary.userRating ? `Edit Your Review (${summary.userRating}★)` : 'Rate & Review Studify'}
           </span>
@@ -226,7 +226,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
           <button
             type="button"
             onClick={loadFeedback}
-            className="px-2.5 py-1 rounded-lg bg-[var(--surface-main)] border border-[var(--border-divider)] text-[var(--text-primary)] hover:border-[var(--border-hover)] flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="btn-outline px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap font-medium"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Retry</span>
@@ -235,7 +235,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
       )}
 
       {/* Play Store-Style Overall Rating & 5-to-1 Breakdown Card (Above Reviews) */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-2xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-5 sm:p-6 shadow-[var(--shadow-card)]">
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center animate-pulse">
             <div className="md:col-span-4 space-y-2">
@@ -284,7 +284,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                     onClick={() => setStarFilter((prev) => (prev === tier ? null : tier))}
                     className={`w-full flex items-center gap-3 px-2.5 py-1 rounded-lg text-left transition-colors cursor-pointer ${
                       isActiveFilter
-                        ? 'bg-[var(--accent-blue-bg)] ring-1 ring-[var(--accent-blue)]/40'
+                        ? 'bg-[var(--surface-secondary)] ring-1 ring-[var(--border-hover)]'
                         : 'hover:bg-[var(--surface-secondary)]'
                     }`}
                     aria-pressed={isActiveFilter}
@@ -292,12 +292,14 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                   >
                     <span className="w-8 flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
                       <span>{tier}</span>
-                      <Star className="w-3 h-3 text-[var(--color-yellow)] fill-[var(--color-yellow)]" />
+                      <Star className="w-3 h-3 text-[var(--solid-yellow)] fill-[var(--solid-yellow)]" />
                     </span>
 
                     <div className="flex-1 h-2.5 rounded-full bg-[var(--surface-secondary)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--color-yellow)] transition-all duration-300"
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          tier >= 4 ? 'bg-[var(--solid-yellow)]' : 'bg-[var(--solid-orange)]'
+                        }`}
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -327,7 +329,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStarFilter(null)}
-                className="text-xs font-medium text-[var(--accent-blue)] hover:underline cursor-pointer whitespace-nowrap"
+                className="btn-outline px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap"
               >
                 Show all reviews
               </button>
@@ -343,19 +345,26 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
 
           {filteredReviews.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {filteredReviews.map((item) => {
+              {filteredReviews.map((item, idx) => {
                 const isOwnReview = item.visitorId === currentVisitorId;
                 const isReplyingHere = replyingToId === item.id;
                 const hasReply = Boolean(item.replyText && item.replyText.trim().length > 0);
+                const avatarTints = [
+                  'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border-[var(--color-blue)]/20',
+                  'bg-[var(--accent-teal-bg)] text-[var(--color-teal)] border-[var(--color-teal)]/20',
+                  'bg-[var(--accent-indigo-bg)] text-[var(--color-indigo)] border-[var(--color-indigo)]/20',
+                  'bg-[var(--accent-pink-bg)] text-[var(--color-pink)] border-[var(--color-pink)]/20',
+                ];
+                const avatarTone = avatarTints[idx % avatarTints.length];
 
                 return (
                   <article
                     key={item.id}
-                    className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-4 space-y-3"
+                    className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 space-y-3 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-divider)] flex items-center justify-center text-[11px] font-bold text-[var(--text-primary)] shrink-0">
+                        <div className={`w-8 h-8 rounded-lg border flex items-center justify-center text-[11px] font-bold shrink-0 ${avatarTone}`}>
                           {getInitials(item.authorName)}
                         </div>
                         <div className="min-w-0">
@@ -364,13 +373,13 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                               {item.authorName}
                             </span>
                             {isOwnReview && (
-                              <span className="text-[11px] text-[var(--accent-blue)] font-medium shrink-0">
+                              <span className="text-[11px] text-[var(--color-blue)] font-medium shrink-0">
                                 (You)
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <div className="flex items-center gap-0.5 text-[var(--color-yellow)]">
+                            <div className="flex items-center gap-0.5 text-[var(--solid-yellow)]">
                               {[1, 2, 3, 4, 5].map((s) => (
                                 <Star
                                   key={s}
@@ -422,14 +431,14 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
 
                     {/* Official Studify Team Reply (nested hairline sub-block) */}
                     {hasReply && !isReplyingHere && (
-                      <div className="mt-2.5 pt-2.5 px-3 pb-3 rounded-xl bg-[var(--surface-secondary)]/75 border border-[var(--border-divider)] space-y-1.5">
+                      <div className="mt-2.5 pt-2.5 px-3 pb-3 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-divider)] space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 text-[11px]">
                             <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
                               {item.replyAuthor || 'Studify Team'}
                             </span>
                             <BadgeCheck
-                              className="w-3.5 h-3.5 text-[var(--accent-blue)] shrink-0"
+                              className="w-3.5 h-3.5 text-[var(--color-blue)] shrink-0"
                               aria-label="Verified Owner"
                             />
                             <span className="text-[var(--text-muted)] whitespace-nowrap">
@@ -475,11 +484,11 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                     {isOwner && isReplyingHere && (
                       <form
                         onSubmit={(e) => handleSubmitReply(e, item.id)}
-                        className="mt-2.5 p-3 rounded-xl bg-[var(--surface-secondary)]/85 border border-[var(--border-divider)] space-y-2.5"
+                        className="mt-2.5 p-3 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-divider)] space-y-2.5"
                       >
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                            <BadgeCheck className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                            <BadgeCheck className="w-3.5 h-3.5 text-[var(--color-blue)]" />
                             <span>Replying as Studify Team</span>
                           </span>
                           <span className="text-[var(--text-muted)] tabular-nums">
@@ -500,7 +509,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                           onChange={(e) => setReplyDraft(e.target.value.slice(0, 500))}
                           disabled={isSubmittingReply}
                           placeholder="Write an official response from Studify Team..."
-                          className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] resize-none"
+                          className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
                         />
 
                         <div className="flex items-center justify-end gap-2">
@@ -508,14 +517,14 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
                             type="button"
                             onClick={handleCancelReply}
                             disabled={isSubmittingReply}
-                            className="px-3 py-1.5 rounded-lg border border-[var(--border-divider)] bg-[var(--surface-main)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap disabled:opacity-40"
+                            className="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap disabled:opacity-40"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
                             disabled={isSubmittingReply || !replyDraft.trim()}
-                            className="px-3.5 py-1.5 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-semibold hover:opacity-90 flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
+                            className="btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
                           >
                             {isSubmittingReply ? (
                               <>
@@ -534,7 +543,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="bg-[var(--surface-main)]/70 border border-[var(--border-divider)] rounded-xl p-6 text-center space-y-2">
+            <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-6 text-center space-y-2 shadow-[var(--shadow-card)]">
               {starFilter !== null ? (
                 <>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)]">

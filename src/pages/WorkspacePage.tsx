@@ -296,7 +296,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-divider)] pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-blue)]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-purple)]">
               Personal Study Workspace
             </span>
             <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -317,16 +317,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <button
             type="button"
             onClick={() => handleRequestQuickCapture()}
-            className="px-3.5 py-2 rounded-xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-primary)] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer btn-quad-border whitespace-nowrap"
+            className="btn-charcoal px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 text-[var(--color-yellow)]" />
+            <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
             <span>Quick Capture</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleOpenCreateModal(false)}
-            className="px-4 py-2 rounded-xl bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer btn-quad-border whitespace-nowrap"
+            className="px-4 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Project</span>
@@ -336,9 +336,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       {/* Logged-Out Guest Sync Suggestion Banner */}
       {!currentUser && !isGuestBannerDismissed && (
-        <div className="p-4 rounded-xl bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div className="p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--shadow-card)]">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center shrink-0 mt-0.5">
               <Cloud className="w-4 h-4" />
             </div>
             <div className="space-y-0.5">
@@ -355,7 +355,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="px-3.5 py-1.5 rounded-lg bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-lg btn-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign In to Sync</span>
@@ -363,7 +363,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <button
               type="button"
               onClick={() => setIsGuestBannerDismissed(true)}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
+              className="btn-outline p-1.5 rounded-lg cursor-pointer"
               aria-label="Dismiss sign-in suggestion"
               title="Dismiss"
             >
@@ -375,14 +375,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       {/* Session Restoration Banner */}
       {previousSession && previousSession.activeProjectId && (
-        <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] flex items-center justify-between gap-3 shadow-xs">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex items-center justify-between gap-3 shadow-[var(--shadow-card)]">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/25 flex items-center justify-center shrink-0">
               <RotateCcw className="w-3.5 h-3.5" />
             </div>
             <div className="text-xs">
               <span className="font-medium text-[var(--text-primary)]">Resume Previous Study Session: </span>
-              <span className="text-[var(--accent-blue)] font-medium">
+              <span className="text-[var(--text-primary)] font-semibold">
                 {projects.find((p) => p.id === previousSession.activeProjectId)?.title || 'Active Project'}
               </span>
             </div>
@@ -390,7 +390,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <button
             type="button"
             onClick={() => handleOpenProject(previousSession.activeProjectId!)}
-            className="px-3 py-1 bg-[var(--accent-blue-bg)] hover:bg-[var(--surface-elevated)] text-[var(--accent-blue)] text-xs font-semibold rounded-lg border border-[var(--accent-blue)]/30 shrink-0 transition-colors cursor-pointer btn-quad-border"
+            className="btn-outline px-3 py-1 text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
           >
             Resume →
           </button>
@@ -398,11 +398,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       )}
 
       {/* Coherent Stat Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-divider)] shadow-xs">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-divider)] shadow-[var(--shadow-card)]">
         <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Projects</span>
-            <Folder className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <Folder className="w-3.5 h-3.5 text-[var(--color-purple)]" />
           </div>
           <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{projects.length}</div>
           <div className="text-[11px] text-[var(--text-muted)]">Subject workspaces</div>
@@ -411,7 +411,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Total Notes</span>
-            <FileText className="w-3.5 h-3.5 text-[var(--color-yellow)]" />
+            <FileText className="w-3.5 h-3.5 text-[var(--color-orange)]" />
           </div>
           <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{totalNotes}</div>
           <div className="text-[11px] text-[var(--text-muted)]">
@@ -435,7 +435,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Attached PYQs</span>
-            <Bookmark className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <Bookmark className="w-3.5 h-3.5 text-[var(--color-blue)]" />
           </div>
           <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{totalAttachedPapers}</div>
           <div className="text-[11px] text-[var(--text-muted)]">Papers linked</div>
@@ -449,7 +449,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           onClick={() => setActiveTab('projects')}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'projects'
-              ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] font-semibold'
+              ? 'bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] font-semibold'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
           }`}
         >
@@ -460,7 +460,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           onClick={() => setActiveTab('inbox')}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'inbox'
-              ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] font-semibold'
+              ? 'bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] font-semibold'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
           }`}
         >
@@ -480,14 +480,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 <div
                   key={proj.id}
                   onClick={() => handleOpenProject(proj.id)}
-                  className="p-5 rounded-xl bg-[var(--surface-main)]/85 backdrop-blur-md hover:bg-[var(--surface-elevated)]/90 border border-[var(--border-divider)] hover:border-[var(--border-hover)] cursor-pointer transition-all duration-200 flex flex-col justify-between space-y-4 group shadow-xs hover:shadow-md"
+                  className="p-5 rounded-xl bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] cursor-pointer transition-all duration-200 flex flex-col justify-between space-y-4 group shadow-[var(--shadow-card)]"
                 >
                   <div className="space-y-2.5">
                     {/* Top row: Subject & Date */}
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--accent-blue)]">{proj.subject || 'General Workspace'}</span>
+                      <span className="font-semibold text-[var(--color-blue)]">{proj.subject || 'General Workspace'}</span>
                       {proj.targetDate && (
-                        <span className="text-[11px] text-[var(--color-yellow)] font-mono tabular-nums">
+                        <span className="text-[11px] text-[var(--color-orange)] font-mono tabular-nums">
                           Target: {proj.targetDate}
                         </span>
                       )}
@@ -495,7 +495,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
                     {/* Title & Description */}
                     <div>
-                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-blue)] transition-colors line-clamp-1">
+                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors line-clamp-1">
                         {proj.title}
                       </h3>
                       {proj.description && (
@@ -513,7 +513,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[var(--surface-secondary)] overflow-hidden">
                         <div
-                          className="h-full bg-[var(--accent-blue)] rounded-full transition-all"
+                          className="h-full bg-[var(--solid-blue)] rounded-full transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -532,13 +532,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       <button
                         type="button"
                         onClick={(e) => handleDeleteProject(proj.id, proj.title, e)}
-                        className="p-1.5 text-[var(--text-muted)] hover:text-[var(--color-red)] rounded-lg transition-colors cursor-pointer btn-quad-border"
+                        className="p-1.5 text-[var(--text-muted)] hover:text-[var(--color-red)] rounded-lg transition-colors cursor-pointer"
                         title="Delete project"
                         aria-label="Delete project"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <span className="text-[var(--accent-blue)] font-medium group-hover:translate-x-0.5 transition-transform">
+                      <span className="text-[var(--color-blue)] font-medium group-hover:translate-x-0.5 transition-transform">
                         Open →
                       </span>
                     </div>
@@ -550,9 +550,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             {/* Create Project Card Placeholder */}
             <div
               onClick={() => handleOpenCreateModal(false)}
-              className="p-6 rounded-xl border border-dashed border-[var(--border-divider)] hover:border-[var(--accent-blue)] bg-[var(--surface-main)]/50 hover:bg-[var(--surface-elevated)] cursor-pointer flex flex-col items-center justify-center text-center space-y-2.5 transition-all min-h-[190px]"
+              className="p-6 rounded-xl border border-dashed border-[var(--border-divider)] hover:border-[var(--border-hover)] bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] cursor-pointer flex flex-col items-center justify-center text-center space-y-2.5 transition-all min-h-[190px]"
             >
-              <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/25 text-[var(--color-blue)] flex items-center justify-center">
                 <Plus className="w-4 h-4" />
               </div>
               <div>
@@ -576,10 +576,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   key={f}
                   type="button"
                   onClick={() => setCaptureFilter(f)}
-                  className={`px-3 py-1 rounded-lg capitalize font-medium transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg capitalize font-medium cursor-pointer ${
                     captureFilter === f
-                      ? 'bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-main)] border border-[var(--border-divider)]'
+                      ? 'bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] font-semibold'
+                      : 'btn-outline'
                   }`}
                 >
                   {f}
@@ -590,16 +590,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <button
               type="button"
               onClick={() => handleRequestQuickCapture()}
-              className="px-3 py-1.5 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] border border-[var(--accent-blue)]/30 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="btn-charcoal px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
               <span>Capture Thought</span>
             </button>
           </div>
 
           {filteredCaptures.length === 0 ? (
-            <div className="p-8 text-center bg-[var(--surface-main)]/85 border border-[var(--border-divider)] rounded-xl space-y-2.5">
-              <Zap className="w-6 h-6 text-[var(--color-yellow)] mx-auto" />
+            <div className="p-8 text-center bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] rounded-xl space-y-2.5">
+              <Zap className="w-6 h-6 text-[var(--color-orange)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 {projects.length === 0
                   ? 'Create a Study Project to start capturing'
@@ -613,7 +613,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               <button
                 type="button"
                 onClick={() => handleRequestQuickCapture()}
-                className="px-4 py-1.5 bg-[var(--accent-blue)] text-white text-xs font-semibold rounded-lg hover:opacity-90 cursor-pointer"
+                className="px-4 py-1.5 btn-primary text-xs font-semibold rounded-lg cursor-pointer"
               >
                 {projects.length === 0 ? 'Create Project & Capture' : 'Capture Thought'}
               </button>
@@ -627,13 +627,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                     key={item.id}
                     className={`p-4 rounded-xl border transition-all flex flex-col justify-between space-y-3 ${
                       item.isResolved
-                        ? 'bg-[var(--surface-secondary)]/50 border-[var(--border-divider)] opacity-60'
-                        : 'bg-[var(--surface-main)] border-[var(--border-divider)] hover:border-[var(--border-hover)]'
+                        ? 'bg-[var(--surface-elevated)] border-[var(--border-divider)] opacity-65'
+                        : 'bg-[var(--surface-main)] border-[var(--border-divider)] hover:border-[var(--border-hover)] shadow-[var(--shadow-card)]'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="font-mono text-[10px] uppercase text-[var(--color-yellow)] font-semibold">
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-orange)] font-semibold">
                           {item.type}{projName ? ` · ${projName}` : ''}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums shrink-0">
@@ -664,7 +664,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleToggleResolveCapture(item.id)}
-                        className="flex items-center gap-1.5 text-xs text-[var(--accent-blue)] hover:underline cursor-pointer"
+                        className={`flex items-center gap-1.5 text-xs hover:underline cursor-pointer ${
+                          item.isResolved ? 'text-[var(--color-green)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
                       >
                         <CheckCircle2 className={`w-3.5 h-3.5 ${item.isResolved ? 'text-[var(--color-green)]' : ''}`} />
                         <span>{item.isResolved ? 'Completed' : 'Mark Resolved'}</span>

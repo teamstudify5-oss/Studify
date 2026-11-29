@@ -132,7 +132,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
     <>
       {/* Dimmed backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 transition-opacity duration-200"
+        className="fixed inset-0 bg-[var(--modal-backdrop)] z-50 transition-opacity duration-200"
         onClick={() => {
           if (!isSavingRating && !isSavingReview) onClose();
         }}
@@ -144,7 +144,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-bottom-sheet-title"
-        className="fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto bg-[var(--surface-main)] border-t sm:border-x border-[var(--border-divider)] rounded-t-3xl shadow-2xl p-5 sm:p-6 text-[var(--text-primary)]"
+        className="fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto bg-[var(--modal-bg)] border-t sm:border-x border-[var(--border-divider)] rounded-t-3xl shadow-[var(--shadow-popover)] p-5 sm:p-6 text-[var(--text-primary)]"
       >
         {/* Subtle drag handle bar */}
         <div className="w-10 h-1 bg-[var(--text-muted)]/30 rounded-full mx-auto mb-4" />
@@ -166,7 +166,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSavingRating || isSavingReview}
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer disabled:opacity-40"
+            className="btn-outline p-1.5 rounded-lg cursor-pointer disabled:opacity-40"
             aria-label="Close feedback panel"
           >
             <X className="w-4 h-4" />
@@ -194,13 +194,13 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
                   onClick={() => handleStarClick(starVal)}
                   onMouseEnter={() => setHoverStars(starVal)}
                   onMouseLeave={() => setHoverStars(null)}
-                  className="p-2 sm:p-2.5 rounded-xl hover:scale-105 active:scale-95 transition-all cursor-pointer bg-[var(--surface-secondary)] border border-[var(--border-divider)] disabled:opacity-60"
+                  className="p-2 sm:p-2.5 rounded-xl hover:scale-105 active:scale-95 transition-all cursor-pointer bg-[var(--surface-elevated)] border border-[var(--border-divider)] disabled:opacity-60"
                   aria-label={`Rate ${starVal} out of 5 stars`}
                 >
                   <Star
                     className={`w-6 h-6 sm:w-7 sm:h-7 transition-colors ${
                       isFilled
-                        ? 'text-[var(--color-yellow)] fill-[var(--color-yellow)]'
+                        ? 'text-[var(--solid-yellow)] fill-[var(--solid-yellow)]'
                         : 'text-[var(--text-muted)] opacity-35'
                     }`}
                   />
@@ -212,7 +212,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
           {/* Rating label & feedback notice */}
           <div className="h-5 flex items-center justify-center text-xs">
             {isSavingRating ? (
-              <span className="text-[var(--accent-blue)] flex items-center gap-1.5">
+              <span className="text-[var(--color-blue)] flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Saving rating...</span>
               </span>
@@ -247,7 +247,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value.slice(0, 60))}
               placeholder="e.g., Aarav Sharma or Guest Student"
-              className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+              className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
             />
           </div>
 
@@ -263,7 +263,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
               value={commentText}
               onChange={(e) => setCommentText(e.target.value.slice(0, 500))}
               placeholder="Share what helped you or what we can improve..."
-              className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] resize-none"
+              className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
             />
           </div>
 
@@ -280,14 +280,14 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSavingRating || isSavingReview}
-              className="btn-quad-border px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-40"
+              className="btn-outline px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-40"
             >
               Close
             </button>
             <button
               type="submit"
               disabled={isSavingReview || isSavingRating || selectedStars < 1}
-              className="btn-quad-border px-4 py-1.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+              className="btn-primary px-4 py-1.5 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               {isSavingReview ? (
                 <>

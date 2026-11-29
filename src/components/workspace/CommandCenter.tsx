@@ -114,7 +114,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-[var(--modal-backdrop)] animate-in fade-in"
       onClick={onClose}
       role="presentation"
     >
@@ -122,39 +122,41 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Command search palette"
-        className="w-full max-w-2xl bg-[#2D3741] border border-[#46535F] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-[#EDF2F5]"
+        className="w-full max-w-2xl bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-[#46535F] flex items-center gap-3 bg-[#252D36]">
-          <Search className="w-5 h-5 text-[#72A8F5] shrink-0" />
+        <div className="p-3.5 sm:p-4 border-b border-[var(--border-divider)] flex items-center gap-3 bg-[var(--surface-elevated)]">
+          <Search className="w-5 h-5 text-[var(--color-blue)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a paper name, subject, study project, or quick command..."
-            className="w-full bg-transparent text-sm sm:text-base text-white placeholder-white/40 focus:outline-none"
+            className="w-full bg-transparent text-sm sm:text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
-              className="p-1 rounded-md text-[#A7B4C8] hover:text-white hover:bg-white/[0.08]"
+              className="btn-outline p-1 rounded-md cursor-pointer"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
           )}
-          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono bg-white/[0.06] text-[#A7B4C8] px-2 py-1 rounded-md border border-white/[0.1]">
+          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono bg-[var(--surface-main)] text-[var(--text-secondary)] px-2 py-1 rounded-md border border-[var(--border-divider)]">
             <Command className="w-3 h-3" /> K
           </span>
         </div>
 
         {/* Content Body */}
-        <div className="max-h-[60vh] overflow-y-auto p-3 sm:p-4 space-y-4 divide-y divide-white/[0.06]">
+        <div className="max-h-[60vh] overflow-y-auto p-3 sm:p-4 space-y-4 divide-y divide-[var(--border-divider)]">
           {/* Projects Results */}
           {matchingProjects.length > 0 && (
             <div className="space-y-1.5 pt-2 first:pt-0">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-semibold px-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-purple)] font-semibold px-2">
                 Study Workspace Projects
               </div>
               {matchingProjects.map((proj) => (
@@ -164,22 +166,22 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     onOpenProject(proj.id);
                     onClose();
                   }}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-white/[0.06] flex items-center justify-between group transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--surface-elevated)] flex items-center justify-between group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-purple-bg)] border border-[var(--color-purple)]/25 text-[var(--color-purple)] flex items-center justify-center shrink-0">
                       <Folder className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-white group-hover:text-cyan-300 truncate">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                         {proj.title}
                       </div>
-                      <div className="text-[11px] text-[#A7B4C8] truncate">
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
                         {proj.subject ? `${proj.subject} · ` : ''}{proj.paperIds.filter((id) => papers.some((p) => p.id === id)).length} attached papers · {proj.tasks.filter((t) => t.completed).length}/{proj.tasks.length} tasks
                       </div>
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-white/30 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </button>
               ))}
             </div>
@@ -188,7 +190,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {/* Past Papers Results */}
           {matchingPapers.length > 0 && (
             <div className="space-y-1.5 pt-3">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-teal-400 font-semibold px-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-blue)] font-semibold px-2">
                 Previous Year Papers (Studify Library)
               </div>
               {matchingPapers.map((paper) => (
@@ -198,22 +200,22 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     onSelectPaper(paper);
                     onClose();
                   }}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-white/[0.06] flex items-center justify-between group transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--surface-elevated)] flex items-center justify-between group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-teal-500/15 border border-teal-400/30 text-teal-300 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/25 text-[var(--color-blue)] flex items-center justify-center shrink-0">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-white group-hover:text-cyan-300 truncate">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                         {paper.title}
                       </div>
-                      <div className="text-[11px] text-[#A7B4C8]">
+                      <div className="text-[11px] text-[var(--text-secondary)]">
                         {paper.examBoard} · {paper.grade} · {paper.year} · {paper.totalMarks} Marks
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] text-cyan-400 font-medium group-hover:underline shrink-0">
+                  <span className="text-[11px] text-[var(--color-blue)] font-medium group-hover:underline shrink-0">
                     View Paper →
                   </span>
                 </button>
@@ -224,7 +226,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {/* Quick Captures */}
           {matchingCaptures.length > 0 && (
             <div className="space-y-1.5 pt-3">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-semibold px-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-orange)] font-semibold px-2">
                 Quick Captures & Scratchpad
               </div>
               {matchingCaptures.map((item) => (
@@ -234,13 +236,13 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     onNavigate('workspace');
                     onClose();
                   }}
-                  className="p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] cursor-pointer text-xs space-y-1 transition-colors"
+                  className="p-2.5 rounded-xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] cursor-pointer text-xs space-y-1 transition-colors"
                 >
-                  <div className="font-semibold text-white flex items-center justify-between">
-                    <span className="text-amber-300">{item.title || 'Quick Note'}</span>
-                    <span className="text-[10px] text-[#A7B4C8]">{item.type}</span>
+                  <div className="font-semibold text-[var(--text-primary)] flex items-center justify-between">
+                    <span className="text-[var(--color-orange)]">{item.title || 'Quick Note'}</span>
+                    <span className="text-[10px] text-[var(--text-secondary)]">{item.type}</span>
                   </div>
-                  <p className="text-[11px] text-[#A7B4C8] line-clamp-1">{item.content}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] line-clamp-1">{item.content}</p>
                 </div>
               ))}
             </div>
@@ -248,7 +250,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
           {/* Navigation & Commands */}
           <div className="space-y-1.5 pt-3">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#A7B4C8] font-semibold px-2">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold px-2">
               Instant Actions & Navigation
             </div>
             {navigationActions.map((item) => {
@@ -257,22 +259,22 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 <button
                   key={item.id}
                   onClick={item.action}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-white/[0.06] flex items-center justify-between group transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--surface-elevated)] flex items-center justify-between group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] text-cyan-300 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[var(--text-secondary)] group-hover:text-[var(--color-orange)] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-white group-hover:text-cyan-300 truncate">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-[#A7B4C8] truncate">
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
                         {item.subtitle}
                       </div>
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-white/20 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </button>
               );
             })}
@@ -280,9 +282,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         </div>
 
         {/* Footer tip */}
-        <div className="p-3 border-t border-white/[0.08] bg-[#070D18] flex items-center justify-between text-[11px] text-[#A7B4C8]">
-          <span>Navigate with arrows, press <kbd className="font-mono bg-white/[0.08] px-1.5 py-0.5 rounded text-white text-[10px]">ESC</kbd> to close</span>
-          <span className="text-cyan-400 font-medium">Studify Student Command Center</span>
+        <div className="p-3 border-t border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+          <span>Navigate with arrows, press <kbd className="font-mono bg-[var(--surface-main)] border border-[var(--border-divider)] px-1.5 py-0.5 rounded text-[var(--text-primary)] text-[10px]">ESC</kbd> to close</span>
+          <span className="text-[var(--text-muted)] font-medium">Studify Student Command Center</span>
         </div>
       </div>
     </div>

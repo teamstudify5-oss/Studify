@@ -28,7 +28,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 transition-opacity duration-200"
+        className="fixed inset-0 bg-[var(--modal-backdrop)] z-50 transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -38,17 +38,17 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="download-limit-title"
-        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md mx-auto bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-3xl shadow-2xl p-6 text-[var(--text-primary)] space-y-5 animate-in fade-in zoom-in-95 duration-200"
+        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md mx-auto bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-3xl shadow-[var(--shadow-popover)] p-6 text-[var(--text-primary)] space-y-5 animate-in fade-in zoom-in-95 duration-200"
       >
         {/* Header with lock icon */}
         <div className="flex items-start justify-between">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--color-yellow)]/15 border border-[var(--color-yellow)]/30 text-[var(--color-yellow)] flex items-center justify-center shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--accent-orange-bg)] border border-[var(--color-orange)]/30 text-[var(--color-orange)] flex items-center justify-center shadow-xs">
             <Lock className="w-5 h-5" />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+            className="btn-outline p-1.5 rounded-lg cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -69,20 +69,22 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
         </div>
 
         {/* Contribution Progress Tracker: 0/2, 1/2, 2/2 */}
-        <div className="p-4 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-divider)] space-y-2.5">
+        <div className="p-4 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border-divider)] space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[var(--text-primary)]">
               Contribution Progress
             </span>
-            <span className="font-mono font-bold text-[var(--accent-blue)]">
+            <span className={`font-mono font-bold ${currentUploads >= 2 ? 'text-[var(--color-green)]' : 'text-[var(--color-orange)]'}`}>
               {currentUploads}/2 PDFs uploaded
             </span>
           </div>
 
           {/* Progress bar */}
-          <div className="w-full h-2.5 bg-[var(--surface-elevated)] rounded-full overflow-hidden border border-[var(--border-divider)]">
+          <div className="w-full h-2.5 bg-[var(--surface-secondary)] rounded-full overflow-hidden border border-[var(--border-divider)]">
             <div
-              className="h-full bg-gradient-to-r from-[var(--color-yellow)] to-[var(--color-green)] transition-all duration-500 rounded-full"
+              className={`h-full transition-all duration-500 rounded-full ${
+                currentUploads >= 2 ? 'bg-[var(--solid-green)]' : 'bg-[var(--solid-orange)]'
+              }`}
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -94,7 +96,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
         </div>
 
         {/* Notice that browsing remains 100% active */}
-        <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)] bg-[var(--color-green)]/10 border border-[var(--color-green)]/20 rounded-xl p-3">
+        <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)] bg-[var(--accent-green-bg)] border border-[var(--color-green)]/25 rounded-xl p-3">
           <CheckCircle2 className="w-4 h-4 text-[var(--color-green)] shrink-0 mt-0.5" />
           <span>
             You can still browse, search, and read all question papers directly in the web reader. Only direct PDF downloads are locked.
@@ -110,7 +112,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
                 onClose();
                 onNavigateToUpload();
               }}
-              className="btn-quad-border w-full py-3 px-4 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="btn-primary w-full py-3 px-4 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               <UploadCloud className="w-4 h-4" />
               <span>Upload PDF to Unlock ({currentUploads}/2)</span>
@@ -123,7 +125,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
                 onClose();
                 onRequireLogin();
               }}
-              className="btn-quad-border w-full py-3 px-4 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="btn-primary w-full py-3 px-4 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               <User className="w-4 h-4" />
               <span>Sign In & Upload 2 PDFs</span>
@@ -134,7 +136,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer text-center"
+            className="btn-outline w-full py-2 px-4 rounded-xl text-xs font-medium cursor-pointer text-center"
           >
             Continue Browsing Library
           </button>

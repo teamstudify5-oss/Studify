@@ -66,7 +66,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   const dialogContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[var(--modal-backdrop)]"
       role="presentation"
       onClick={() => {
         if (!isBusy) onCancel();
@@ -76,14 +76,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl max-w-md w-full p-5 space-y-4 text-xs text-[var(--text-primary)] shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl max-w-md w-full p-5 space-y-4 text-xs text-[var(--text-primary)] shadow-[var(--shadow-popover)] max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-2 border-b border-[var(--border-divider)]">
           <h3
             id="confirm-dialog-title"
             className={`font-semibold text-sm flex items-center gap-2 ${
-              isPrimary ? 'text-[var(--accent-blue)]' : 'text-[var(--color-red)]'
+              isPrimary ? 'text-[var(--color-blue)]' : 'text-[var(--color-red)]'
             }`}
           >
             {isPrimary ? (
@@ -97,7 +97,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg cursor-pointer disabled:opacity-40"
+            className="btn-outline p-1 rounded-lg cursor-pointer disabled:opacity-40"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -118,7 +118,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="px-3.5 py-1.5 border border-[var(--border-divider)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer disabled:opacity-40 btn-quad-border"
+            className="btn-outline px-3.5 py-1.5 rounded-lg cursor-pointer disabled:opacity-40"
           >
             {cancelLabel}
           </button>
@@ -126,8 +126,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className={`px-4 py-1.5 text-white font-semibold rounded-lg transition-opacity shadow-xs cursor-pointer disabled:opacity-50 btn-quad-border ${
-              isPrimary ? 'bg-[var(--accent-blue)] hover:opacity-90' : 'bg-[var(--color-red)] hover:opacity-90'
+            className={`px-4 py-1.5 font-semibold rounded-lg shadow-xs cursor-pointer disabled:opacity-50 ${
+              isPrimary ? 'btn-primary' : 'btn-danger'
             }`}
           >
             {isBusy ? busyLabel : confirmLabel}

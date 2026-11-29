@@ -3,67 +3,185 @@
 
 @layer base {
   :root, [data-theme="dark"], .dark {
-    --bg-app: #06090E;
-    --surface-sidebar: #090E17;
-    --surface-main: rgba(11, 16, 25, 0.88);
-    --surface-main-solid: #0B1019;
-    --surface-elevated: rgba(16, 24, 37, 0.90);
-    --surface-elevated-solid: #101825;
-    --surface-secondary: rgba(22, 33, 49, 0.92);
-    --border-divider: #1E293B;
-    --border-subtle: rgba(30, 41, 59, 0.65);
-    --border-hover: rgba(56, 189, 248, 0.35);
-    --text-primary: #F1F5F9;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
-    --color-blue: #38BDF8;
-    --color-green: #34D399;
-    --color-red: #F87171;
-    --color-yellow: #FBBF24;
-    --accent-blue: #38BDF8;
-    --accent-green: #34D399;
-    --accent-red: #F87171;
-    --accent-yellow: #FBBF24;
-    --accent-blue-bg: rgba(56, 189, 248, 0.12);
-    --accent-green-bg: rgba(52, 211, 153, 0.12);
-    --accent-red-bg: rgba(248, 113, 113, 0.12);
-    --accent-yellow-bg: rgba(251, 191, 36, 0.12);
-    --modal-bg: rgba(11, 16, 25, 0.96);
-    --modal-backdrop: rgba(3, 5, 8, 0.82);
-    --input-bg: rgba(9, 14, 23, 0.90);
-    --input-border: #1E293B;
+    --bg-app: #18191B;
+    --surface-sidebar: #1D1F22;
+    --surface-main: #222428;
+    --surface-main-solid: #222428;
+    --surface-elevated: #2A2D32;
+    --surface-elevated-solid: #2A2D32;
+    --surface-secondary: #32353B;
+
+    --border-divider: #3C4043;
+    --border-subtle: #2F3237;
+    --border-hover: #5F6368;
+
+    --text-primary: #F1F3F4;
+    --text-secondary: #C4C7C5;
+    --text-muted: #9AA0A6;
+
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
+
+    /* Core 5 Palette */
+    --color-blue: #8AB4F8;
+    --color-green: #81C995;
+    --color-red: #F28B82;
+    --color-yellow: #FDD663;
+    --color-orange: #FFB74D;
+
+    /* Secondary 4 Palette */
+    --color-teal: #4DD0E1;
+    --color-purple: #C58AF9;
+    --color-indigo: #9FA8DA;
+    --color-pink: #F48FB1;
+
+    /* Solid brand fills */
+    --solid-blue: #0B57D0;
+    --solid-green: #188038;
+    --solid-red: #EA4335;
+    --solid-yellow: #FBBC04;
+    --solid-orange: #FF8A00;
+    --solid-teal: #12B5CB;
+    --solid-purple: #9334E6;
+    --solid-indigo: #5C6BC0;
+    --solid-pink: #C855A5;
+
+    /* Soft semantic surface tints */
+    --accent-blue: #8AB4F8;
+    --accent-green: #81C995;
+    --accent-red: #F28B82;
+    --accent-yellow: #FDD663;
+    --accent-orange: #FFB74D;
+    --accent-blue-bg: rgba(138, 180, 248, 0.14);
+    --accent-green-bg: rgba(129, 201, 149, 0.14);
+    --accent-red-bg: rgba(242, 139, 130, 0.14);
+    --accent-yellow-bg: rgba(253, 214, 99, 0.14);
+    --accent-orange-bg: rgba(255, 138, 0, 0.15);
+    --accent-teal-bg: rgba(18, 181, 203, 0.15);
+    --accent-purple-bg: rgba(147, 52, 230, 0.16);
+    --accent-indigo-bg: rgba(92, 107, 192, 0.18);
+    --accent-pink-bg: rgba(200, 85, 165, 0.16);
+
+    /* Modals & Inputs */
+    --modal-bg: #222428;
+    --modal-backdrop: rgba(0, 0, 0, 0.65);
+    --input-bg: #18191B;
+    --input-border: #444746;
+    --input-focus: #8AB4F8;
+
+    /* Button Tokens */
+    --btn-primary-bg: #0B57D0;
+    --btn-primary-hover: #1A66E0;
+    --btn-primary-text: #FFFFFF;
+
+    --btn-success-bg: #188038;
+    --btn-success-hover: #1E8E3E;
+    --btn-success-text: #FFFFFF;
+
+    --btn-charcoal-bg: #32353B;
+    --btn-charcoal-hover: #3C4043;
+    --btn-charcoal-text: #F8F9FA;
+    --btn-charcoal-border: #5F6368;
+
+    --btn-outline-bg: transparent;
+    --btn-outline-hover: #32353B;
+    --btn-outline-text: #E3E3E3;
+    --btn-outline-border: #4A4E54;
+
+    --btn-danger-bg: #D93025;
+    --btn-danger-hover: #B3261E;
+    --btn-danger-text: #FFFFFF;
   }
 
   [data-theme="light"], .light {
-    --bg-app: #F4F6F9;
-    --surface-sidebar: #ECEFF3;
-    --surface-main: rgba(255, 255, 255, 0.94);
+    --bg-app: #F1F3F4;
+    --surface-sidebar: #F8F9FA;
+    --surface-main: #FFFFFF;
     --surface-main-solid: #FFFFFF;
-    --surface-elevated: rgba(243, 246, 250, 0.94);
-    --surface-elevated-solid: #F3F6FA;
-    --surface-secondary: rgba(234, 239, 245, 0.94);
-    --border-divider: #CBD5E1;
-    --border-subtle: rgba(203, 213, 225, 0.80);
-    --border-hover: rgba(5, 150, 105, 0.40);
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #64748B;
-    --color-blue: #2563EB;
-    --color-green: #059669;
-    --color-red: #DC2626;
-    --color-yellow: #D97706;
-    --accent-blue: #2563EB;
-    --accent-green: #059669;
-    --accent-red: #DC2626;
-    --accent-yellow: #D97706;
-    --accent-blue-bg: rgba(37, 99, 235, 0.10);
-    --accent-green-bg: rgba(5, 150, 105, 0.12);
-    --accent-red-bg: rgba(220, 38, 38, 0.10);
-    --accent-yellow-bg: rgba(217, 119, 6, 0.12);
-    --modal-bg: rgba(255, 255, 255, 0.98);
-    --modal-backdrop: rgba(15, 23, 42, 0.55);
-    --input-bg: rgba(248, 250, 252, 0.98);
-    --input-border: #CBD5E1;
+    --surface-elevated: #F8F9FA;
+    --surface-elevated-solid: #F8F9FA;
+    --surface-secondary: #E8EAED;
+
+    --border-divider: #DADCE0;
+    --border-subtle: #E8EAED;
+    --border-hover: #BDC1C6;
+
+    --text-primary: #1F1F1F;
+    --text-secondary: #444746;
+    --text-muted: #5F6368;
+
+    --shadow-card: 0 1px 2px rgba(60, 64, 67, 0.08);
+    --shadow-popover: 0 8px 24px rgba(60, 64, 67, 0.14);
+
+    /* Core 5 Palette */
+    --color-blue: #0B57D0;
+    --color-green: #188038;
+    --color-red: #D93025;
+    --color-yellow: #B06000;
+    --color-orange: #B84B00;
+
+    /* Secondary 4 Palette */
+    --color-teal: #007B83;
+    --color-purple: #7627BB;
+    --color-indigo: #3F51B5;
+    --color-pink: #9E2A7B;
+
+    /* Solid brand fills */
+    --solid-blue: #0B57D0;
+    --solid-green: #188038;
+    --solid-red: #EA4335;
+    --solid-yellow: #FBBC04;
+    --solid-orange: #FF8A00;
+    --solid-teal: #12B5CB;
+    --solid-purple: #9334E6;
+    --solid-indigo: #5C6BC0;
+    --solid-pink: #C855A5;
+
+    /* Soft semantic surface tints */
+    --accent-blue: #0B57D0;
+    --accent-green: #188038;
+    --accent-red: #D93025;
+    --accent-yellow: #B06000;
+    --accent-orange: #B84B00;
+    --accent-blue-bg: #E8F0FE;
+    --accent-green-bg: #E6F4EA;
+    --accent-red-bg: #FCE8E6;
+    --accent-yellow-bg: #FEF7E0;
+    --accent-orange-bg: #FFF0E0;
+    --accent-teal-bg: #E4F7FB;
+    --accent-purple-bg: #F3E8FD;
+    --accent-indigo-bg: #ECEEFB;
+    --accent-pink-bg: #FCE8F4;
+
+    /* Modals & Inputs */
+    --modal-bg: #FFFFFF;
+    --modal-backdrop: rgba(31, 31, 31, 0.42);
+    --input-bg: #FFFFFF;
+    --input-border: #C4C7C5;
+    --input-focus: #0B57D0;
+
+    /* Button Tokens */
+    --btn-primary-bg: #0B57D0;
+    --btn-primary-hover: #0842A0;
+    --btn-primary-text: #FFFFFF;
+
+    --btn-success-bg: #188038;
+    --btn-success-hover: #137333;
+    --btn-success-text: #FFFFFF;
+
+    --btn-charcoal-bg: #1F1F1F;
+    --btn-charcoal-hover: #333333;
+    --btn-charcoal-text: #FFFFFF;
+    --btn-charcoal-border: #1F1F1F;
+
+    --btn-outline-bg: #FFFFFF;
+    --btn-outline-hover: #F1F3F4;
+    --btn-outline-text: #1F1F1F;
+    --btn-outline-border: #DADCE0;
+
+    --btn-danger-bg: #D93025;
+    --btn-danger-hover: #B3261E;
+    --btn-danger-text: #FFFFFF;
   }
 
   body {
@@ -74,10 +192,9 @@
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
     overflow-x: hidden;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Custom atmospheric scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -93,19 +210,19 @@
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-blue);
+    background: var(--text-muted);
   }
 
   *:focus-visible {
-    outline: 2px solid var(--accent-blue);
+    outline: 2px solid var(--input-focus);
     outline-offset: 2px;
   }
 }
 
 /* ========================================================================= */
-/* ATMOSPHERIC LAYERED GRADIENT BACKGROUND (Deep Black, Subtle Blue, & Green) */
+/* ULTRA-SUBTLE SMOOTHLY BLENDED AMBIENT BACKDROP                            */
 /* ========================================================================= */
-.atmospheric-bg {
+.ambient-canvas-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -113,27 +230,78 @@
   overflow: hidden;
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(circle at 18% 20%, rgba(30, 64, 175, 0.18) 0%, transparent 52%),
-    radial-gradient(circle at 82% 16%, rgba(5, 150, 105, 0.16) 0%, transparent 54%),
-    radial-gradient(circle at 22% 80%, rgba(14, 116, 144, 0.15) 0%, transparent 50%),
-    radial-gradient(circle at 80% 85%, rgba(6, 10, 16, 0.88) 0%, transparent 60%);
+    radial-gradient(ellipse 70% 55% at 12% 10%, rgba(11, 87, 208, 0.055) 0%, transparent 72%),
+    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(18, 181, 203, 0.045) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 50% at 78% 85%, rgba(24, 128, 56, 0.045) 0%, transparent 72%),
+    radial-gradient(ellipse 55% 45% at 18% 88%, rgba(255, 138, 0, 0.035) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 45%, rgba(147, 52, 230, 0.03) 0%, transparent 74%);
 }
 
-[data-theme="light"] .atmospheric-bg, .light .atmospheric-bg {
-  background-color: #F4F6F9;
+[data-theme="light"] .ambient-canvas-bg, .light .ambient-canvas-bg {
+  background-color: var(--bg-app);
   background-image:
-    radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.05) 0%, transparent 52%),
-    radial-gradient(circle at 82% 20%, rgba(5, 150, 105, 0.05) 0%, transparent 52%),
-    radial-gradient(circle at 28% 85%, rgba(15, 23, 42, 0.04) 0%, transparent 50%),
-    radial-gradient(circle at 75% 85%, rgba(5, 150, 105, 0.03) 0%, transparent 48%);
+    radial-gradient(ellipse 72% 55% at 12% 10%, rgba(11, 87, 208, 0.032) 0%, transparent 72%),
+    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(18, 181, 203, 0.028) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 50% at 78% 85%, rgba(24, 128, 56, 0.026) 0%, transparent 72%),
+    radial-gradient(ellipse 55% 45% at 18% 88%, rgba(251, 188, 4, 0.028) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 48%, rgba(234, 67, 53, 0.018) 0%, transparent 74%);
 }
 
 /* ========================================================================= */
-/* CLEAN FUNCTIONAL BORDERS (Coloured borders removed) */
+/* GOOGLE-INSPIRED MULTI-TONE BUTTON HIERARCHY                               */
 /* ========================================================================= */
-.btn-quad-border {
-  position: relative;
-  border-color: var(--border-divider);
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-hover);
+}
 
+.btn-success {
+  background-color: var(--btn-success-bg);
+  color: var(--btn-success-text);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.btn-success:hover:not(:disabled) {
+  background-color: var(--btn-success-hover);
+}
+
+.btn-charcoal {
+  background-color: var(--btn-charcoal-bg);
+  color: var(--btn-charcoal-text);
+  border: 1px solid var(--btn-charcoal-border);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-charcoal:hover:not(:disabled) {
+  background-color: var(--btn-charcoal-hover);
+}
+
+.btn-outline {
+  background-color: var(--btn-outline-bg);
+  color: var(--btn-outline-text);
+  border: 1px solid var(--btn-outline-border);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background-color: var(--btn-outline-hover);
+  border-color: var(--border-hover);
+}
+
+.btn-danger {
+  background-color: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--btn-danger-hover);
+}

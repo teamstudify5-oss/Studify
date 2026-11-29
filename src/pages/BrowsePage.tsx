@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, RotateCcw, SlidersHorizontal, FileText } from 'lucide-react';
+import { Search, RotateCcw, SlidersHorizontal, FileText, AlertCircle } from 'lucide-react';
 import { Paper, FilterState } from '../types';
 import { PaperCard } from '../components/PaperCard';
 import { EXAM_BOARDS, GRADE_LEVELS, POPULAR_SUBJECTS, YEARS } from '../data/samplePapers';
@@ -20,6 +20,9 @@ interface BrowsePageProps {
   onPaperDeleted?: (id: string) => void;
   savedPaperIds: string[];
   downloadingPaperIds?: Set<string>;
+  isLoadingPapers?: boolean;
+  papersError?: string | null;
+  onRetryLoadPapers?: () => void;
 }
 
 export const BrowsePage: React.FC<BrowsePageProps> = ({
@@ -32,6 +35,9 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   onPaperDeleted,
   savedPaperIds,
   downloadingPaperIds,
+  isLoadingPapers = false,
+  papersError = null,
+  onRetryLoadPapers,
 }) => {
   const { currentUser } = useAuth();
 
@@ -151,8 +157,8 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Header — Clean, minimal, no standalone emblem or motto banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-5 shadow-xs">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 shadow-[var(--shadow-card)]">
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
             Community PYQ Library
@@ -162,7 +168,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           </p>
         </div>
 
-        <div className="text-xs text-[var(--text-muted)] font-mono sm:text-right shrink-0">
+        <div className="inline-flex items-center gap-1.5 text-xs text-[var(--color-indigo)] bg-[var(--accent-indigo-bg)] px-2.5 py-1 rounded-lg font-mono font-medium shrink-0 self-start sm:self-auto">
           Open Repository
         </div>
       </div>
@@ -170,7 +176,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       {/* Modern Search Bar */}
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="relative flex items-center bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-1.5 shadow-xs focus-within:border-[var(--accent-blue)] focus-within:ring-1 focus-within:ring-[var(--accent-blue)]/30 transition-all"
+        className="relative flex items-center bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-1.5 shadow-[var(--shadow-card)] focus-within:border-[var(--input-focus)] transition-all"
       >
         <Search className="w-4 h-4 text-[var(--text-muted)] ml-3 shrink-0" />
         <input
@@ -184,7 +190,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2.5 py-1 mr-2 cursor-pointer transition-colors rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] btn-quad-border"
+            className="btn-outline text-xs font-medium px-2.5 py-1 mr-2 cursor-pointer rounded-lg"
           >
             Clear
           </button>
@@ -192,17 +198,17 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       </form>
 
       {/* Filter Deck */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 sm:p-5 shadow-[var(--shadow-card)] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--color-blue)]" />
             <span>Filter Archive</span>
           </div>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs text-[var(--accent-blue)] hover:underline font-medium flex items-center gap-1 cursor-pointer"
+              className="btn-outline text-xs font-medium flex items-center gap-1 px-2.5 py-1 rounded-lg cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset filters</span>
@@ -217,7 +223,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
             <select
               value={selectedBoard}
               onChange={(e) => setSelectedBoard(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--accent-blue)] transition-colors"
+              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
             >
               <option value="all">All Boards</option>
               {EXAM_BOARDS.map((board) => (
@@ -232,7 +238,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
             <select
               value={selectedGrade}
               onChange={(e) => setSelectedGrade(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--accent-blue)] transition-colors"
+              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
             >
               <option value="all">All Classes</option>
               {GRADE_LEVELS.map((g) => (
@@ -247,7 +253,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
             <select
               value={selectedSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--accent-blue)] transition-colors"
+              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
             >
               <option value="all">All Subjects</option>
               {POPULAR_SUBJECTS.map((s) => (
@@ -262,7 +268,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--accent-blue)] transition-colors"
+              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
             >
               <option value="all">All Years</option>
               {YEARS.map((y) => (
@@ -283,7 +289,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           <select
             value={sortBy}
             onChange={(e: any) => setSortBy(e.target.value)}
-            className="bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-2 py-1 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--accent-blue)]"
+            className="bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-2 py-1 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)]"
           >
             <option value="latest">Recently Added</option>
             <option value="popular">Most Downloaded</option>
@@ -295,7 +301,47 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       </div>
 
       {/* Paper Grid */}
-      {filteredPapers.length > 0 ? (
+      {isLoadingPapers && visiblePapers.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" aria-label="Loading question papers">
+          {[0, 1, 2, 3, 4, 5].map((skeletonIdx) => (
+            <div
+              key={skeletonIdx}
+              className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 space-y-3 animate-pulse shadow-[var(--shadow-card)]"
+            >
+              <div className="flex items-center justify-between">
+                <div className="h-3.5 w-32 rounded bg-[var(--surface-secondary)]" />
+                <div className="h-5 w-6 rounded bg-[var(--surface-secondary)]" />
+              </div>
+              <div className="h-4 w-5/6 rounded bg-[var(--surface-secondary)]" />
+              <div className="h-3 w-2/3 rounded bg-[var(--surface-secondary)]" />
+              <div className="pt-3 mt-3 border-t border-[var(--border-divider)] flex items-center justify-between">
+                <div className="h-3 w-20 rounded bg-[var(--surface-secondary)]" />
+                <div className="h-7 w-28 rounded-lg bg-[var(--surface-secondary)]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : papersError && visiblePapers.length === 0 ? (
+        <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
+          <div className="w-10 h-10 rounded-xl bg-[var(--accent-red-bg)] flex items-center justify-center mx-auto text-[var(--color-red)]">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Could not load Community PYQs</h3>
+          <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+            {papersError}
+          </p>
+          {onRetryLoadPapers && (
+            <button
+              type="button"
+              onClick={onRetryLoadPapers}
+              className="btn-outline px-4 py-1.5 font-semibold text-xs rounded-lg shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
+      ) : filteredPapers.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredPapers.map((paper) => {
             const isUploader = Boolean(currentUser?.id && paper.submittedBy?.id === currentUser.id);
@@ -320,7 +366,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           })}
         </div>
       ) : (
-        <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-xs">
+        <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
           <div className="w-10 h-10 rounded-xl bg-[var(--surface-elevated)] flex items-center justify-center mx-auto text-[var(--text-muted)]">
             <FileText className="w-5 h-5" />
           </div>
@@ -332,7 +378,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="px-4 py-1.5 bg-[var(--accent-blue)] text-white font-semibold text-xs rounded-lg transition-all shadow-xs cursor-pointer btn-quad-border"
+              className="btn-outline px-4 py-1.5 font-semibold text-xs rounded-lg shadow-xs cursor-pointer"
             >
               Reset all filters
             </button>

@@ -90,8 +90,8 @@ export const UploadPage: React.FC<UploadPageProps> = ({
   if (!isAuthenticated) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
-        <div className="w-12 h-12 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl flex items-center justify-center mx-auto text-[var(--accent-blue)] shadow-xs">
-          <Lock className="w-5 h-5 text-[var(--accent-blue)]" />
+        <div className="w-12 h-12 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl flex items-center justify-center mx-auto text-[var(--text-secondary)] shadow-xs">
+          <Lock className="w-5 h-5" />
         </div>
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
           Sign in to upload papers
@@ -103,7 +103,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           <button
             type="button"
             onClick={() => openAuthModal('login')}
-            className="w-full py-2.5 bg-[var(--accent-blue)] text-white text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 shadow-xs cursor-pointer"
+            className="w-full py-2.5 btn-primary text-xs font-semibold rounded-lg shadow-xs cursor-pointer"
           >
             Sign In to Studify
           </button>
@@ -293,7 +293,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         </p>
 
         {unlockCelebration ? (
-          <div className="p-3 bg-[var(--color-green)]/15 border border-[var(--color-green)]/30 rounded-xl text-xs text-[var(--color-green)] font-medium text-center">
+          <div className="p-3 bg-[var(--accent-green-bg)] border border-[var(--color-green)]/30 rounded-xl text-xs text-[var(--color-green)] font-medium text-center">
             {unlockCelebration}
           </div>
         ) : quota ? (
@@ -307,7 +307,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             <button
               type="button"
               onClick={onNavigateToBrowse}
-              className="px-4 py-2 bg-[var(--accent-blue)] text-white text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 shadow-xs cursor-pointer"
+              className="btn-success px-4 py-2 text-xs font-semibold rounded-lg shadow-xs cursor-pointer"
             >
               Browse Library
             </button>
@@ -315,7 +315,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           <button
             type="button"
             onClick={onNavigateToSubmissions}
-            className="px-4 py-2 bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[var(--text-primary)] text-xs font-medium rounded-lg transition-colors cursor-pointer"
+            className="btn-outline px-4 py-2 text-xs font-medium rounded-lg cursor-pointer"
           >
             My Materials
           </button>
@@ -331,7 +331,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               setHasRightsConfirmed(false);
               setErrorMessage(null);
             }}
-            className="px-4 py-2 bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-medium rounded-lg transition-colors cursor-pointer"
+            className="btn-outline px-4 py-2 text-xs font-medium rounded-lg cursor-pointer"
           >
             Upload Another
           </button>
@@ -352,17 +352,23 @@ export const UploadPage: React.FC<UploadPageProps> = ({
       </div>
 
       {quota && (
-        <div className="p-3.5 rounded-2xl bg-[var(--surface-main)]/90 border border-[var(--border-divider)] shadow-xs flex items-center justify-between text-xs">
+        <div className="p-3.5 rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3 text-xs">
           <div className="space-y-0.5">
             <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
               <span>PDF Contribution Progress:</span>
-              <span className="font-mono text-[var(--accent-blue)] font-bold">{quota.currentCycleUploads}/2 uploaded</span>
+              <span className="font-mono text-[var(--color-blue)] font-bold">{quota.currentCycleUploads}/2 uploaded</span>
             </div>
             <div className="text-[11px] text-[var(--text-secondary)]">
               Upload 2 unique PDFs to unlock 10 more downloads. (Downloads remaining: {quota.remainingDownloads})
             </div>
           </div>
-          <div className="text-right font-mono text-[11px] font-bold text-[var(--color-yellow)]">
+          <div
+            className={`text-right font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+              quota.currentCycleUploads === 2
+                ? 'bg-[var(--accent-green-bg)] text-[var(--color-green)]'
+                : 'bg-[var(--accent-orange-bg)] text-[var(--color-orange)]'
+            }`}
+          >
             {quota.currentCycleUploads === 2 ? 'Unlocked' : `${2 - quota.currentCycleUploads} more needed`}
           </div>
         </div>
@@ -376,9 +382,9 @@ export const UploadPage: React.FC<UploadPageProps> = ({
       )}
 
       {/* Upload Form Container */}
-      <div className="bg-[var(--surface-main)]/85 backdrop-blur-md border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 sm:p-6 shadow-[var(--shadow-card)]">
         {/* Method Toggle: PDF vs Photographs */}
-        <div className="flex rounded-xl bg-[var(--surface-elevated)] p-1 border border-[var(--border-divider)] mb-4">
+        <div className="flex gap-1.5 rounded-xl bg-[var(--surface-elevated)] p-1 border border-[var(--border-divider)] mb-4">
           <button
             type="button"
             onClick={() => {
@@ -387,7 +393,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer ${
               uploadMethod === 'pdf'
-                ? 'bg-[var(--accent-blue)] text-white shadow-xs'
+                ? 'bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -402,7 +408,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer ${
               uploadMethod === 'images'
-                ? 'bg-[var(--accent-blue)] text-white shadow-xs'
+                ? 'bg-[var(--accent-teal-bg)] border border-[var(--color-teal)]/30 text-[var(--color-teal)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -422,7 +428,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               <select
                 value={examBoard}
                 onChange={(e) => setExamBoard(e.target.value as ExamBoard)}
-                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-hover)] cursor-pointer"
               >
                 {EXAM_BOARDS.map((b) => (
                   <option key={b} value={b}>{b}</option>
@@ -438,7 +444,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value as GradeLevel)}
-                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-hover)] cursor-pointer"
               >
                 {GRADE_LEVELS.map((g) => (
                   <option key={g} value={g}>{g}</option>
@@ -459,7 +465,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Physics, Mathematics, Science"
-                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)]"
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-hover)]"
                 required
               />
             </div>
@@ -476,7 +482,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                 min={1980}
                 max={2035}
                 placeholder="e.g. 2024"
-                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)]"
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-hover)]"
                 required
               />
             </div>
@@ -492,7 +498,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Annual Examination 2024"
-              className="w-full px-3 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+              className="w-full px-3 py-1.5 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)]"
               required
             />
           </div>
@@ -506,7 +512,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                 Select PDF Document *
               </label>
 
-              <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--accent-blue)] rounded-xl p-5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
+              <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
                 <input
                   type="file"
                   id="pdf-file-input"
@@ -515,7 +521,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                   className="hidden"
                 />
                 <label htmlFor="pdf-file-input" className="cursor-pointer block">
-                  <UploadCloud className="w-6 h-6 text-[var(--accent-blue)] mx-auto mb-1.5" />
+                  <UploadCloud className="w-6 h-6 text-[var(--text-secondary)] mx-auto mb-1.5" />
                   {selectedFile ? (
                     <div>
                       <span className="font-semibold text-[var(--text-primary)] block text-xs">{selectedFile.name}</span>
@@ -525,7 +531,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                     </div>
                   ) : (
                     <div>
-                      <span className="text-[var(--accent-blue)] font-medium underline text-xs">Choose PDF file</span>
+                      <span className="text-[var(--text-primary)] font-medium underline text-xs">Choose PDF file</span>
                       <span className="text-[var(--text-muted)] text-[11px] block mt-0.5">
                         Supported format: PDF document (up to 25MB)
                       </span>
@@ -548,7 +554,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               {/* Photo Input Controls: Camera & Device Gallery */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {/* Take Photo with Phone Camera */}
-                <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--accent-blue)] rounded-xl p-3.5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
+                <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-3.5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
                   <input
                     type="file"
                     id="camera-photo-input"
@@ -561,14 +567,14 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                     className="hidden"
                   />
                   <label htmlFor="camera-photo-input" className="cursor-pointer block space-y-1">
-                    <Camera className="w-5 h-5 text-[var(--accent-blue)] mx-auto" />
+                    <Camera className="w-5 h-5 text-[var(--text-secondary)] mx-auto" />
                     <span className="text-xs font-semibold text-[var(--text-primary)] block">Take Photo with Camera</span>
                     <span className="text-[10px] text-[var(--text-muted)] block">Photograph each page directly</span>
                   </label>
                 </div>
 
                 {/* Choose multiple photos from device */}
-                <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--accent-blue)] rounded-xl p-3.5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
+                <div className="border border-dashed border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-3.5 text-center bg-[var(--surface-elevated)] transition-colors cursor-pointer">
                   <input
                     type="file"
                     id="gallery-photo-input"
@@ -581,7 +587,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                     className="hidden"
                   />
                   <label htmlFor="gallery-photo-input" className="cursor-pointer block space-y-1">
-                    <UploadCloud className="w-5 h-5 text-[var(--accent-blue)] mx-auto" />
+                    <UploadCloud className="w-5 h-5 text-[var(--text-secondary)] mx-auto" />
                     <span className="text-xs font-semibold text-[var(--text-primary)] block">Choose from Device</span>
                     <span className="text-[10px] text-[var(--text-muted)] block">Select multiple photos together</span>
                   </label>
@@ -592,7 +598,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
               {selectedPhotos.length > 0 && (
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-                    <span className="font-semibold text-[var(--accent-blue)]">
+                    <span className="font-semibold text-[var(--color-blue)]">
                       {selectedPhotos.length} {selectedPhotos.length === 1 ? 'photo' : 'photos'} added
                     </span>
                     <button
@@ -622,7 +628,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(photo.id)}
-                          className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer shadow-sm"
+                          className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-[var(--btn-danger-bg)] text-white transition-colors cursor-pointer shadow-sm"
                           title="Remove photo"
                           aria-label={`Remove photo ${index + 1}`}
                         >
@@ -640,8 +646,8 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           )}
 
           {uploadProgress && (
-            <div className="p-2.5 bg-[var(--accent-blue-bg)] border border-[var(--accent-blue)]/30 rounded-lg text-xs text-[var(--accent-blue)] flex items-center gap-2">
-              <div className="w-3 h-3 border-2 border-[var(--accent-blue)] border-t-transparent rounded-full animate-spin" />
+            <div className="p-2.5 bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-lg text-xs text-[var(--text-primary)] flex items-center gap-2">
+              <div className="w-3 h-3 border-2 border-[var(--text-secondary)] border-t-transparent rounded-full animate-spin" />
               <span>{uploadProgress}</span>
             </div>
           )}
@@ -653,7 +659,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
                 type="checkbox"
                 checked={hasRightsConfirmed}
                 onChange={(e) => setHasRightsConfirmed(e.target.checked)}
-                className="mt-0.5 rounded border-[var(--border-divider)] text-[var(--accent-blue)] focus:ring-0 cursor-pointer"
+                className="mt-0.5 rounded border-[var(--border-divider)] text-[var(--color-blue)] focus:ring-0 cursor-pointer"
                 required
               />
               <span>
@@ -666,7 +672,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 px-4 bg-[var(--accent-blue)] hover:opacity-90 disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer btn-quad-border"
+            className="w-full py-2.5 px-4 btn-charcoal disabled:opacity-50 text-xs font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               <span>Publishing Paper...</span>

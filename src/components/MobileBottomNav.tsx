@@ -43,61 +43,61 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <nav className="sm:hidden fixed bottom-3 left-4 right-4 z-40 bg-[var(--surface-elevated)]/95 backdrop-blur-md border border-[var(--border-divider)] rounded-2xl h-14 flex items-center justify-around px-2 shadow-lg">
       <button
         onClick={() => setCurrentTab('home')}
-        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-h-[44px] cursor-pointer ${
+        className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-h-[44px] cursor-pointer ${
           currentTab === 'home' 
-            ? 'text-[var(--accent-blue)] font-bold' 
+            ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <Home className="w-4 h-4" />
+        <Home className={`w-4 h-4 ${currentTab === 'home' ? 'text-[var(--accent-blue)]' : ''}`} />
         <span className="text-[10px] mt-0.5">Home</span>
       </button>
 
       <button
         onClick={() => setCurrentTab('browse')}
-        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-h-[44px] cursor-pointer ${
+        className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-h-[44px] cursor-pointer ${
           currentTab === 'browse' 
-            ? 'text-[var(--accent-blue)] font-bold' 
+            ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <Search className="w-4 h-4" />
+        <Search className={`w-4 h-4 ${currentTab === 'browse' ? 'text-[var(--accent-blue)]' : ''}`} />
         <span className="text-[10px] mt-0.5">Library</span>
       </button>
 
       <button
         onClick={handleUploadClick}
-        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-h-[44px] cursor-pointer ${
+        className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-h-[44px] cursor-pointer ${
           currentTab === 'upload' 
-            ? 'text-[var(--accent-blue)] font-bold' 
+            ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <UploadCloud className="w-4 h-4" />
+        <UploadCloud className={`w-4 h-4 ${currentTab === 'upload' ? 'text-[var(--accent-blue)]' : ''}`} />
         <span className="text-[10px] mt-0.5">Upload</span>
       </button>
 
       <button
         onClick={handleBookmarksClick}
-        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-h-[44px] cursor-pointer ${
+        className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-h-[44px] cursor-pointer ${
           currentTab === 'profile-bookmarks' 
-            ? 'text-[var(--accent-blue)] font-bold' 
+            ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <Bookmark className="w-4 h-4" />
+        <Bookmark className={`w-4 h-4 ${currentTab === 'profile-bookmarks' ? 'text-[var(--accent-blue)]' : ''}`} />
         <span className="text-[10px] mt-0.5">Saved</span>
       </button>
 
       <button
         onClick={handleProfileClick}
-        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-h-[44px] cursor-pointer ${
+        className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-h-[44px] cursor-pointer ${
           currentTab === 'profile' 
-            ? 'text-[var(--accent-blue)] font-bold' 
+            ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <User className="w-4 h-4" />
+        <User className={`w-4 h-4 ${currentTab === 'profile' ? 'text-[var(--accent-blue)]' : ''}`} />
         <span className="text-[10px] mt-0.5">{isAuthenticated ? 'Profile' : 'Sign in'}</span>
       </button>
     </nav>

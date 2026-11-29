@@ -1943,3 +1943,126 @@ test('Scenario 25: 20261122 SQL migration enforces owner-only reply RPCs and pri
   assert.match(executableSql, /'app-files'/);
   assert.match(executableSql, /CREATE POLICY "App Files Owner Insert"/);
 });
+
+test('Scenario 26: fetchCommunityPyqsWithStatus performs bounded single retry on transient failure and recovers from expired JWT cleanly', async () => {
+  const activeRow = makeSampleRow({ id: 'pyq-retry-active', status: 'active' });
+  const removedRow = makeSampleRow({ id: 'pyq-retry-removed', status: 'removed' });
+  const rejectedRow = makeSampleRow({ id: 'pyq-retry-rejected', status: 'rejected' });
+
+  // 26A: Transient failure on first query recovers cleanly on bounded single retry and preserves visibility filter
+  let queryCallsA = 0;
+  const mockClientA: any = {
+    auth: { refreshSession: async () => ({ data: { session: null }, error: null }) },
+    from: () => ({
+      select: () => ({
+        order: async () => {
+          queryCallsA += 1;
+          if (queryCallsA === 1) {
+            return { data: null, error: { message: 'Failed to fetch', status: 0 } };
+          }
+          return { data: [activeRow, removedRow, rejectedRow], error: null };
+        },
+      }),
+    }),
+  };
+  const svcA = createCommunityPyqService({ supabaseClient: mockClientA, retryDelayMs: 0 });
+  const resA = await svcA.fetchCommunityPyqsWithStatus();
+  assert.equal(resA.error, null);
+  assert.equal(queryCallsA, 2);
+  assert.deepEqual(
+    resA.papers.map((p) => p.id),
+    ['pyq-retry-active']
+  );
+
+  // 26B: Expired JWT triggers refreshSession() once and succeeds on retry
+  let queryCallsB = 0;
+  let refreshCallsB = 0;
+  const mockClientB: any = {
+    auth: {
+      refreshSession: async () => {
+        refreshCallsB += 1;
+        return { data: { session: { access_token: 'fresh-jwt' } }, error: null };
+      },
+    },
+    from: () => ({
+      select: () => ({
+        order: async () => {
+          queryCallsB += 1;
+          if (queryCallsB === 1) {
+            return { data: null, error: { message: 'JWT expired', code: 'PGRST301', status: 401 } };
+          }
+          return { data: [activeRow, removedRow], error: null };
+        },
+      }),
+    }),
+  };
+  const svcB = createCommunityPyqService({ supabaseClient: mockClientB, retryDelayMs: 0 });
+  const resB = await svcB.fetchCommunityPyqsWithStatus();
+  assert.equal(resB.error, null);
+  assert.equal(refreshCallsB, 1);
+  assert.equal(queryCallsB, 2);
+  assert.deepEqual(
+    resB.papers.map((p) => p.id),
+    ['pyq-retry-active']
+  );
+
+  // 26C: If refreshSession() fails to clear JWT error, public anon REST fallback still returns active rows
+  let refreshCallsC = 0;
+  let fetchCallsC = 0;
+  const mockClientC: any = {
+    auth: {
+      refreshSession: async () => {
+        refreshCallsC += 1;
+        return { data: { session: null }, error: { message: 'Invalid Refresh Token' } };
+      },
+    },
+    from: () => ({
+      select: () => ({
+        order: async () => ({
+          data: null,
+          error: { message: 'JWT expired', status: 401 },
+        }),
+      }),
+    }),
+  };
+  const svcC = createCommunityPyqService({
+    supabaseClient: mockClientC,
+    retryDelayMs: 0,
+    fetchImpl: (async () => {
+      fetchCallsC += 1;
+      return new Response(JSON.stringify([activeRow, rejectedRow]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch,
+  });
+  const resC = await svcC.fetchCommunityPyqsWithStatus();
+  assert.equal(resC.error, null);
+  assert.equal(refreshCallsC, 1);
+  assert.equal(fetchCallsC, 1);
+  assert.deepEqual(
+    resC.papers.map((p) => p.id),
+    ['pyq-retry-active']
+  );
+
+  // 26D: Persistent transient failure stops cleanly after 1 bounded retry and surfaces error
+  let queryCallsD = 0;
+  const mockClientD: any = {
+    auth: {},
+    from: () => ({
+      select: () => ({
+        order: async () => {
+          queryCallsD += 1;
+          throw new Error('Network timeout');
+        },
+      }),
+    }),
+  };
+  const svcD = createCommunityPyqService({ supabaseClient: mockClientD, retryDelayMs: 0 });
+  const resD = await svcD.fetchCommunityPyqsWithStatus();
+  assert.equal(queryCallsD, 2);
+  assert.deepEqual(resD.papers, []);
+  assert.ok(resD.error);
+  assert.match(resD.error.message, /Network timeout/i);
+});
+

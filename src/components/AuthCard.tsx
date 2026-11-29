@@ -224,7 +224,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
 
   return (
     <div
-      className={`w-full max-w-md mx-auto bg-[var(--surface-main)]/90 backdrop-blur-md border border-[var(--border-divider)] rounded-2xl p-6 sm:p-7 text-[var(--text-primary)] shadow-lg relative overflow-hidden ${
+      className={`w-full max-w-md mx-auto bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-6 sm:p-7 text-[var(--text-primary)] shadow-[var(--shadow-popover)] relative overflow-hidden ${
         isModal ? '' : 'my-6 sm:my-10'
       }`}
     >
@@ -248,9 +248,9 @@ export const AuthCard: React.FC<AuthCardProps> = ({
         <button
           type="button"
           onClick={() => switchMode('login')}
-          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer btn-quad-border ${
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
             mode === 'login'
-              ? 'bg-[var(--surface-main)] text-[var(--accent-blue)] shadow-xs'
+              ? 'bg-[var(--surface-main)] text-[var(--text-primary)] border border-[var(--border-divider)] shadow-xs'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -259,9 +259,9 @@ export const AuthCard: React.FC<AuthCardProps> = ({
         <button
           type="button"
           onClick={() => switchMode('signup')}
-          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer btn-quad-border ${
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
             mode === 'signup'
-              ? 'bg-[var(--surface-main)] text-[var(--accent-blue)] shadow-xs'
+              ? 'bg-[var(--surface-main)] text-[var(--text-primary)] border border-[var(--border-divider)] shadow-xs'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -295,7 +295,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
                 />
               </div>
             </div>
@@ -317,7 +317,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                  className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -338,7 +338,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 onClick={() => setRememberMe(!rememberMe)}
                 className={`w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer ${
                   rememberMe
-                    ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white dark:text-[#1C2530]'
+                    ? 'bg-[var(--solid-blue)] border-[var(--solid-blue)] text-white'
                     : 'bg-[var(--input-bg)] border-[var(--input-border)]'
                 }`}
               >
@@ -355,7 +355,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full py-2.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg transition-opacity shadow-xs active:scale-[0.99] mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed btn-quad-border"
+              className="w-full py-2.5 btn-primary text-xs font-semibold rounded-lg shadow-xs active:scale-[0.99] mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loginLoading ? 'Signing In...' : 'Log In'}
             </button>
@@ -377,7 +377,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="w-full py-2 px-3.5 bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-primary)] text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer btn-quad-border"
+              className="btn-outline w-full py-2 px-3.5 text-xs font-medium rounded-lg flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -429,7 +429,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 value={signupName}
                 onChange={(e) => setSignupName(e.target.value)}
                 placeholder="e.g. Alex Morgan"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
               />
             </div>
           </div>
@@ -449,7 +449,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 value={signupEmail}
                 onChange={(e) => setSignupEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
               />
             </div>
           </div>
@@ -469,7 +469,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 value={signupPassword}
                 onChange={(e) => setSignupPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
               />
               <button
                 type="button"
@@ -497,7 +497,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 value={signupConfirmPassword}
                 onChange={(e) => setSignupConfirmPassword(e.target.value)}
                 placeholder="Confirm password"
-                className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)] transition-colors disabled:opacity-60"
+                className="w-full pl-9 pr-9 py-2 text-xs bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-hover)] transition-colors disabled:opacity-60"
               />
               <button
                 type="button"
@@ -513,7 +513,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
           <button
             type="submit"
             disabled={signupLoading}
-            className="w-full py-2.5 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg transition-opacity shadow-xs active:scale-[0.99] mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed btn-quad-border"
+            className="w-full py-2.5 btn-primary text-xs font-semibold rounded-lg shadow-xs active:scale-[0.99] mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {signupLoading ? 'Creating Account...' : 'Create Account'}
           </button>
@@ -542,7 +542,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-2 px-3.5 bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-primary)] text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer btn-quad-border"
+            className="btn-outline w-full py-2 px-3.5 text-xs font-medium rounded-lg flex items-center justify-center gap-2 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
               <path

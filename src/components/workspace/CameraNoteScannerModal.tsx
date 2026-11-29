@@ -322,8 +322,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
-      style={{ backgroundColor: 'var(--modal-backdrop)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)]"
       onClick={() => {
         if (!isSaving) onClose();
       }}
@@ -333,8 +332,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
         aria-modal="true"
         aria-labelledby="note-attachment-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-2xl border border-[var(--border-divider)] shadow-2xl overflow-hidden text-[var(--text-primary)] max-h-[90vh] flex flex-col"
-        style={{ backgroundColor: 'var(--modal-bg)' }}
+        className="w-full max-w-xl rounded-2xl bg-[var(--modal-bg)] border border-[var(--border-divider)] shadow-[var(--shadow-popover)] overflow-hidden text-[var(--text-primary)] max-h-[90vh] flex flex-col"
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-[var(--border-divider)] flex items-center justify-between gap-3">
@@ -355,7 +353,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer disabled:opacity-40"
+            className="btn-outline p-2 rounded-lg cursor-pointer disabled:opacity-40"
             aria-label="Close attachment dialog"
           >
             <X className="w-4 h-4" />
@@ -373,7 +371,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
               }}
               className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                 mode === 'camera'
-                  ? 'bg-[var(--surface-main)] text-[var(--text-primary)] shadow-xs border border-[var(--border-divider)]'
+                  ? 'bg-[var(--surface-main)] text-[var(--color-teal)] shadow-xs border border-[var(--border-divider)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -388,7 +386,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
               }}
               className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                 mode === 'upload'
-                  ? 'bg-[var(--surface-main)] text-[var(--text-primary)] shadow-xs border border-[var(--border-divider)]'
+                  ? 'bg-[var(--surface-main)] text-[var(--color-blue)] shadow-xs border border-[var(--border-divider)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -418,7 +416,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
               onChange={(e) => setNoteTitle(e.target.value.slice(0, 120))}
               placeholder="e.g., Electrostatics Handwritten Notes Ch. 1"
               disabled={isSaving}
-              className="w-full px-3 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+              className="w-full px-3 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
             />
           </div>
 
@@ -458,7 +456,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                     onClick={() =>
                       setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
                     }
-                    className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-black/65 text-white text-[11px] font-medium flex items-center gap-1.5 hover:bg-black/80 transition-colors cursor-pointer"
+                    className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-black/80 border-2 border-white text-white text-[11px] font-medium flex items-center gap-1.5 hover:bg-black transition-colors cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Flip Camera</span>
@@ -473,7 +471,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                     type="button"
                     onClick={handleCaptureFromVideo}
                     disabled={isSaving || stagedFiles.length >= 12}
-                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-opacity cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                    className="btn-primary flex-1 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 whitespace-nowrap"
                   >
                     <Camera className="w-4 h-4" />
                     <span>Capture Page ({stagedFiles.length}/12)</span>
@@ -498,9 +496,9 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                   disabled={isSaving || stagedFiles.length >= 12}
                   className={`${
                     cameraActive ? '' : 'flex-1'
-                  } min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap`}
+                  } btn-outline min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 whitespace-nowrap`}
                 >
-                  <ImageIcon className="w-4 h-4 text-[var(--accent-blue)]" />
+                  <ImageIcon className="w-4 h-4 text-current" />
                   <span>{cameraActive ? 'From Device' : 'Capture / Choose Photo'}</span>
                 </button>
               </div>
@@ -512,9 +510,9 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                 e.preventDefault();
                 if (e.dataTransfer.files) appendFiles(e.dataTransfer.files);
               }}
-              className="rounded-xl border border-dashed border-[var(--border-hover)] bg-[var(--surface-secondary)]/55 p-6 text-center space-y-3"
+              className="rounded-xl border border-dashed border-[var(--border-hover)] bg-[var(--surface-secondary)] p-6 text-center space-y-3"
             >
-              <UploadCloud className="w-7 h-7 text-[var(--accent-blue)] mx-auto" />
+              <UploadCloud className="w-7 h-7 text-[var(--color-blue)] mx-auto" />
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
                   Drop your Notes PDF or handwritten photos here
@@ -539,7 +537,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                 type="button"
                 onClick={() => uploadInputRef.current?.click()}
                 disabled={isSaving}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                className="btn-outline min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Browse PDF or Photos
               </button>
@@ -572,7 +570,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
               {stagedFiles[0].mimeType === 'application/pdf' ? (
                 <div className="p-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-divider)] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--accent-blue)] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] flex items-center justify-center shrink-0">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -614,7 +612,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveStaged(item.id)}
                           disabled={isSaving}
-                          className="hover:text-red-300 cursor-pointer"
+                          className="hover:text-[#F28B82] cursor-pointer"
                           aria-label={`Remove page ${idx + 1}`}
                         >
                           <Trash2 className="w-3 h-3" />
@@ -634,7 +632,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="min-h-[40px] px-4 py-2 rounded-xl border border-[var(--border-divider)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            className="btn-outline min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-40 whitespace-nowrap"
           >
             Cancel
           </button>
@@ -642,7 +640,7 @@ export const CameraNoteScannerModal: React.FC<CameraNoteScannerModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving || stagedFiles.length === 0}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-2 transition-opacity cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-40 whitespace-nowrap"
           >
             {isSaving ? (
               <>

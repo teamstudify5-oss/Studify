@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
@@ -35,6 +35,11 @@ function MainApp() {
   const [selectedPaper, setSelectedPaper] = useState<Paper | null>(null);
   const [browseFilters, setBrowseFilters] = useState<Partial<FilterState> & { search?: string }>({});
   const [papers, setPapers] = useState<Paper[]>([]);
+  const [isLoadingPapers, setIsLoadingPapers] = useState<boolean>(true);
+  const [papersError, setPapersError] = useState<string | null>(null);
+  const papersLoadSeqRef = useRef<number>(0);
+  const isFetchingPapersRef = useRef<boolean>(false);
+  const lastSyncedAuthUserIdRef = useRef<string | null | undefined>(undefined);
   const [savedPaperIds, setSavedPaperIds] = useState<string[]>([]);
   const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -72,29 +77,25 @@ function MainApp() {
     }
   }, [isAuthenticated, currentUser?.id]);
 
-  // Authoritatively hydrate PYQ library, bookmarks, and workspace references
-  // once auth session hydration is ready AND whenever authentication state or user changes.
-  useEffect(() => {
-    if (!authReady) return;
-    let active = true;
+  const showToast = useCallback((msg: string, variant: 'info' | 'error' = 'info') => {
+    setToastVariant(variant);
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), variant === 'error' ? 4000 : 2500);
+  }, []);
 
-    const syncLibraryAndBookmarks = async () => {
-      if (!isAuthenticated || !currentUser?.id) {
-        workspaceService.setStorageScope('guest');
-        workspaceService.clearLocalWorkspaceCache();
-      } else {
-        workspaceService.setStorageScope('user');
-      }
+  const loadPublicPapers = useCallback(async () => {
+    const seq = ++papersLoadSeqRef.current;
+    isFetchingPapersRef.current = true;
+    setIsLoadingPapers(true);
+    setPapersError(null);
 
-      const [papersRes, savedRes] = await Promise.all([
-        storageService.fetchPapersFromSupabaseWithStatus(),
-        storageService.fetchSavedPaperIdsFromSupabaseWithStatus(),
-      ]);
-
-      if (!active) return;
+    try {
+      const papersRes = await storageService.fetchPapersFromSupabaseWithStatus();
+      if (seq !== papersLoadSeqRef.current) return;
 
       if (papersRes.synced) {
         setPapers(papersRes.papers);
+        setPapersError(null);
 
         const validIds = new Set(papersRes.papers.map((p) => p.id));
 
@@ -107,35 +108,78 @@ function MainApp() {
           }
           return papersRes.papers.find((p) => p.id === prev.id) || prev;
         });
-
-        // Sync bookmarks and workspace projects without deleting references to
-        // papers that may simply be pending, rejected, or unpublished.
-        setSavedPaperIds(savedRes.synced ? savedRes.ids : []);
-
-        if (isAuthenticated && currentUser?.id) {
-          await workspaceService.syncGuestItemsToSupabaseIfAny();
-          const wsRes = await workspaceService.fetchFromSupabase();
-          if (active && wsRes.synced) {
-            window.dispatchEvent(new CustomEvent('studify:workspace-updated'));
-          }
-        }
       } else {
         // Never silently display stale local papers when Supabase sync fails
         setPapers([]);
-        setSavedPaperIds(savedRes.synced ? savedRes.ids : []);
-        if (papersRes.error) {
-          console.error('Failed to load Community PYQs from Supabase:', papersRes.error.message);
-          showToast(papersRes.error.message || 'Could not load Community PYQs from Supabase.', 'error');
-        }
+        const errMsg = papersRes.error?.message || 'Could not load Community PYQs from Supabase.';
+        setPapersError(errMsg);
+        console.error('Failed to load Community PYQs from Supabase:', errMsg);
+        showToast(errMsg, 'error');
+      }
+    } catch (err: any) {
+      if (seq !== papersLoadSeqRef.current) return;
+      const errMsg = err instanceof Error ? err.message : 'Could not load Community PYQs from Supabase.';
+      setPapers([]);
+      setPapersError(errMsg);
+      console.error('Failed to load Community PYQs from Supabase:', errMsg);
+      showToast(errMsg, 'error');
+    } finally {
+      if (seq === papersLoadSeqRef.current) {
+        isFetchingPapersRef.current = false;
+        setIsLoadingPapers(false);
+      }
+    }
+  }, [showToast]);
+
+  // Start initial public PYQ fetch immediately on mount without waiting for auth hydration.
+  useEffect(() => {
+    void loadPublicPapers();
+  }, [loadPublicPapers]);
+
+  // Hydrate user-scoped bookmarks and workspace references once auth hydration settles,
+  // refreshing public papers only on genuine post-boot account switches.
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+
+    const nextUserId = isAuthenticated && currentUser?.id ? currentUser.id : null;
+    const prevUserId = lastSyncedAuthUserIdRef.current;
+    lastSyncedAuthUserIdRef.current = nextUserId;
+
+    const shouldRefreshPapers =
+      (prevUserId !== undefined && prevUserId !== nextUserId) ||
+      (nextUserId !== null && !isFetchingPapersRef.current && storageService.getPapers().length === 0);
+
+    if (shouldRefreshPapers) {
+      void loadPublicPapers();
+    }
+
+    const syncUserBookmarksAndWorkspace = async () => {
+      if (!nextUserId) {
+        workspaceService.setStorageScope('guest');
+        workspaceService.clearLocalWorkspaceCache();
+        setSavedPaperIds([]);
+        return;
+      }
+
+      workspaceService.setStorageScope('user');
+      const savedRes = await storageService.fetchSavedPaperIdsFromSupabaseWithStatus();
+      if (!active) return;
+      setSavedPaperIds(savedRes.synced ? savedRes.ids : []);
+
+      await workspaceService.syncGuestItemsToSupabaseIfAny();
+      const wsRes = await workspaceService.fetchFromSupabase();
+      if (active && wsRes.synced) {
+        window.dispatchEvent(new CustomEvent('studify:workspace-updated'));
       }
     };
 
-    syncLibraryAndBookmarks();
+    void syncUserBookmarksAndWorkspace();
 
     return () => {
       active = false;
     };
-  }, [authReady, isAuthenticated, currentUser?.id]);
+  }, [authReady, isAuthenticated, currentUser?.id, loadPublicPapers]);
 
   useEffect(() => {
     const handleCachesCleared = () => {
@@ -144,6 +188,7 @@ function MainApp() {
       setSavedPaperIds([]);
       setSelectedPaper(null);
       downloadQuotaService.getQuota().then(setDownloadQuota);
+      void loadPublicPapers();
     };
     window.addEventListener('studify:caches-cleared', handleCachesCleared);
 
@@ -207,19 +252,13 @@ function MainApp() {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('studify:caches-cleared', handleCachesCleared);
     };
-  }, []);
+  }, [loadPublicPapers]);
 
   useEffect(() => {
     if (isAuthenticated && (currentTab === 'login' || currentTab === 'signup')) {
       setCurrentTab('home');
     }
   }, [isAuthenticated, currentTab]);
-
-  const showToast = (msg: string, variant: 'info' | 'error' = 'info') => {
-    setToastVariant(variant);
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), variant === 'error' ? 4000 : 2500);
-  };
 
   const handleGlobalQuickCaptureRequest = () => {
     const projects = workspaceService.getProjects();
@@ -390,12 +429,12 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-transparent text-[var(--text-primary)] transition-colors duration-200 relative overflow-x-hidden">
-      {/* Visual reference atmospheric layered gradient background */}
-      <div className="atmospheric-bg" aria-hidden="true" />
+    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors duration-200 relative overflow-x-hidden">
+      {/* Ultra-subtle blended ambient canvas backdrop */}
+      <div className="ambient-canvas-bg" aria-hidden="true" />
 
-      {/* Floating Top Navigation */}
-      <div className="relative z-30 pt-2 sm:pt-4">
+      {/* Full-Width Sticky Top Navigation */}
+      <div className="sticky top-0 z-40">
         <Navbar
           currentTab={currentTab}
           setCurrentTab={(tab) => {
@@ -430,6 +469,9 @@ function MainApp() {
         {currentTab === 'home' && (
           <LandingPage
             samplePapers={papers}
+            isLoadingPapers={isLoadingPapers}
+            papersError={papersError}
+            onRetryLoadPapers={loadPublicPapers}
             onNavigateToSearch={() => {
               setCurrentTab('browse');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -462,6 +504,9 @@ function MainApp() {
             onPaperDeleted={handlePaperDeleted}
             savedPaperIds={savedPaperIds}
             downloadingPaperIds={downloadingPaperIds}
+            isLoadingPapers={isLoadingPapers}
+            papersError={papersError}
+            onRetryLoadPapers={loadPublicPapers}
           />
         )}
 
@@ -591,23 +636,23 @@ function MainApp() {
         )}
       </main>
 
-      {/* Atmospheric Footer */}
-      <footer className="relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]/70 backdrop-blur-md">
+      {/* Solid Footer */}
+      <footer className="relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 font-bold text-[var(--text-primary)]">
-            <span className="text-[var(--accent-blue)]">Studify</span>
+            <span className="text-[var(--color-blue)]">Studify</span>
             <span className="text-[var(--border-divider)]">·</span>
             <span className="text-[11px] text-[var(--text-secondary)] font-normal">Personal Study Workspace & PYQ Library</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--text-secondary)]">
-            <button onClick={() => setCurrentTab('home')} className="hover:text-[var(--text-primary)] transition-colors cursor-pointer">Home</button>
-            <button onClick={() => setCurrentTab('workspace')} className="hover:text-[var(--accent-blue)] font-semibold transition-colors cursor-pointer">Study Workspace</button>
-            <button onClick={() => setCurrentTab('browse')} className="hover:text-[var(--text-primary)] transition-colors cursor-pointer">Explore PYQs</button>
-            <button onClick={() => setCurrentTab('about')} className="hover:text-[var(--text-primary)] transition-colors cursor-pointer">About</button>
-            <button onClick={() => setCurrentTab('upload')} className="hover:text-[var(--text-primary)] transition-colors cursor-pointer">Upload</button>
-            <button onClick={() => setCurrentTab('login')} className="hover:text-[var(--accent-blue)] transition-colors cursor-pointer">Sign In</button>
+            <button onClick={() => setCurrentTab('home')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Home</button>
+            <button onClick={() => setCurrentTab('workspace')} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Study Workspace</button>
+            <button onClick={() => setCurrentTab('browse')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Explore PYQs</button>
+            <button onClick={() => setCurrentTab('about')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">About</button>
+            <button onClick={() => setCurrentTab('upload')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Upload</button>
+            <button onClick={() => setCurrentTab('login')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Sign In</button>
           </div>
-          <p className="text-[11px] text-[var(--text-secondary)]/70">100% Free Public Student Workspace</p>
+          <p className="text-[11px] text-[var(--text-muted)]">100% Free Public Student Workspace</p>
         </div>
       </footer>
 
@@ -696,18 +741,22 @@ function MainApp() {
       {/* Floating Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed bottom-6 right-6 z-50 bg-[var(--surface-main)] text-[var(--text-primary)] border text-xs px-3.5 py-2 rounded-lg shadow-lg animate-in fade-in slide-in-from-bottom-2 flex items-center gap-2 ${
+          className={`fixed bottom-6 right-6 z-50 bg-[var(--surface-main)] text-[var(--text-primary)] border text-xs px-3.5 py-2.5 rounded-xl shadow-[var(--shadow-popover)] animate-in fade-in slide-in-from-bottom-2 flex items-center gap-2.5 ${
             toastVariant === 'error'
-              ? 'border-[var(--color-red)]/50'
+              ? 'border-[var(--color-red)]'
               : 'border-[var(--border-divider)]'
           }`}
         >
           <div
-            className={`w-2 h-2 rounded-full ${
-              toastVariant === 'error' ? 'bg-[var(--color-red)]' : 'bg-[var(--accent-blue)]'
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              toastVariant === 'error'
+                ? 'bg-[var(--solid-red)]'
+                : toastMessage.toLowerCase().includes('download') || toastMessage.toLowerCase().includes('published')
+                  ? 'bg-[var(--solid-green)]'
+                  : 'bg-[var(--solid-blue)]'
             }`}
           />
-          <span>{toastMessage}</span>
+          <span className="font-medium">{toastMessage}</span>
         </div>
       )}
     </div>

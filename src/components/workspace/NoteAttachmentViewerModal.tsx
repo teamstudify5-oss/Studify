@@ -134,8 +134,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
-      style={{ backgroundColor: 'var(--modal-backdrop)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)]"
       onClick={onClose}
     >
       <div
@@ -143,8 +142,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
         aria-modal="true"
         aria-labelledby="note-viewer-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl rounded-2xl border border-[var(--border-divider)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-[var(--text-primary)]"
-        style={{ backgroundColor: 'var(--modal-bg)' }}
+        className="w-full max-w-4xl rounded-2xl bg-[var(--modal-bg)] border border-[var(--border-divider)] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col max-h-[90vh] text-[var(--text-primary)]"
       >
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-[var(--border-divider)] flex items-center justify-between gap-3">
@@ -165,7 +163,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
               type="button"
               onClick={handleDownloadCurrent}
               disabled={!currentPage}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
+              className="btn-success min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download</span>
@@ -173,7 +171,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
+              className="btn-outline p-2 rounded-lg cursor-pointer"
               aria-label="Close preview"
             >
               <X className="w-4 h-4" />
@@ -182,10 +180,10 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
         </div>
 
         {/* Viewer Stage */}
-        <div className="flex-1 bg-[var(--surface-secondary)]/70 flex items-center justify-center p-4 overflow-auto min-h-[340px]">
+        <div className="flex-1 bg-[var(--surface-secondary)] flex items-center justify-center p-4 overflow-auto min-h-[340px]">
           {isLoading ? (
             <div className="flex flex-col items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-blue)]" />
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--color-blue)]" />
               <span>Loading note file...</span>
             </div>
           ) : loadError ? (
@@ -212,7 +210,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
               <img
                 src={objectUrl}
                 alt={`${attachment.title} page ${pageIndex + 1}`}
-                className="max-w-full max-h-[68vh] object-contain rounded-xl border border-[var(--border-divider)] bg-black/5"
+                className="max-w-full max-h-[68vh] object-contain rounded-xl border border-[var(--border-divider)] bg-[var(--surface-main)]"
               />
             )
           ) : null}
@@ -225,7 +223,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
               type="button"
               onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
               disabled={pageIndex === 0}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--border-divider)] bg-[var(--surface-secondary)] text-xs font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              className="btn-outline min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 whitespace-nowrap"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
@@ -237,7 +235,7 @@ export const NoteAttachmentViewerModal: React.FC<NoteAttachmentViewerModalProps>
               type="button"
               onClick={() => setPageIndex((p) => Math.min(pages.length - 1, p + 1))}
               disabled={pageIndex >= pages.length - 1}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--border-divider)] bg-[var(--surface-secondary)] text-xs font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              className="btn-outline min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 whitespace-nowrap"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

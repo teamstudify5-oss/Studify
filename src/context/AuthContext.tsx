@@ -160,7 +160,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .then(({ data: { session }, error }) => {
         if (error) {
           console.error('Error fetching Supabase session:', error.message);
+          activeUserIdRef.current = null;
+          workspaceService.setStorageScope('guest');
           if (isMounted) {
+            setCurrentUser(null);
             setAuthReady(true);
           }
           return;
@@ -171,7 +174,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch((err) => {
         console.error('Unexpected error checking session:', err);
+        activeUserIdRef.current = null;
+        workspaceService.setStorageScope('guest');
         if (isMounted) {
+          setCurrentUser(null);
           setAuthReady(true);
         }
       });

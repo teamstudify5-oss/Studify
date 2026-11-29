@@ -61,8 +61,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <EngravingDefs />
 
       {/* Symmetrical Background Linework */}
-      <div 
-        className="fixed inset-0 pointer-events-none z-0 opacity-20 mix-blend-screen overflow-hidden"
+      <div
+        className="fixed inset-0 pointer-events-none z-0 opacity-15 overflow-hidden"
         aria-hidden="true"
       >
         <SymmetricalBackgroundAura scrollFactor={isReducedMotion ? 0 : scrollProgress} />
@@ -76,7 +76,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         >
           <div className="space-y-4 max-w-xl mx-auto">
             <div>
-              <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--accent-blue)] font-semibold">
+              <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--color-indigo)] font-semibold">
                 SCENE I
               </span>
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight mt-1">
@@ -111,7 +111,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           className="min-h-[85vh] sm:min-h-[90vh] flex flex-col justify-center items-center text-center py-16 sm:py-24 space-y-8"
         >
           <div className="space-y-3 max-w-xl mx-auto">
-            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--accent-blue)] font-semibold">
+            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--color-indigo)] font-semibold">
               SCENE II
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
@@ -140,7 +140,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           className="min-h-[85vh] sm:min-h-[90vh] flex flex-col justify-center items-center text-center py-16 sm:py-24 space-y-8"
         >
           <div className="space-y-3 max-w-xl mx-auto">
-            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--accent-blue)] font-semibold">
+            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--color-indigo)] font-semibold">
               SCENE III
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
@@ -169,7 +169,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           className="min-h-[85vh] sm:min-h-[90vh] flex flex-col justify-center items-center text-center py-16 sm:py-24 space-y-8 pb-28"
         >
           <div className="space-y-3 max-w-xl mx-auto">
-            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--accent-blue)] font-semibold">
+            <span className="text-[11px] font-mono tracking-widest uppercase text-[var(--color-indigo)] font-semibold">
               SCENE IV
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
@@ -189,7 +189,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
 
           {/* Wordmark Signature — No logo emblem */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--surface-main)] border border-[var(--border-divider)] text-xs text-[var(--text-secondary)]">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-[var(--surface-main)] border border-[var(--border-divider)] text-xs text-[var(--text-secondary)] shadow-[var(--shadow-card)]">
             <span className="font-bold text-[var(--text-primary)]">Studify</span>
             <span>·</span>
             <span>Open Study Archive</span>
@@ -200,7 +200,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <button
               type="button"
               onClick={onExploreMaterials}
-              className="px-6 py-3 bg-[var(--accent-blue)] hover:opacity-90 text-white dark:text-[#1C2530] text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="px-6 py-3 btn-primary text-xs sm:text-sm font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Explore study materials</span>
               <ArrowRight className="w-4 h-4" />

@@ -105,7 +105,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
       onClick={onClose}
       role="presentation"
     >
@@ -114,13 +114,13 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-to-project-title"
-        className="w-full max-w-md bg-[var(--surface-main)]/95 backdrop-blur-md border border-[var(--border-divider)] rounded-2xl shadow-xl overflow-hidden flex flex-col text-[var(--text-primary)]"
+        className="w-full max-w-md bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] bg-[var(--surface-elevated)]/80 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue)]/15 text-[var(--accent-blue)] border border-[var(--accent-blue)]/30 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/30 flex items-center justify-center shrink-0">
               <FolderPlus className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -133,7 +133,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] flex items-center justify-center transition-colors cursor-pointer btn-quad-border"
+            className="btn-outline w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -156,18 +156,18 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                       key={proj.id}
                       type="button"
                       onClick={() => handleSelectProject(proj.id, proj.title)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all group cursor-pointer btn-quad-border ${
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all group cursor-pointer ${
                         alreadyAdded
-                          ? 'bg-[var(--accent-blue)]/10 border-[var(--accent-blue)]/40 text-[var(--text-primary)]'
+                          ? 'bg-[var(--surface-elevated)] border-[var(--border-hover)] text-[var(--text-primary)]'
                           : 'bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] border-[var(--border-divider)] text-[var(--text-primary)]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-[var(--surface-main)] text-[var(--accent-blue)] flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] flex items-center justify-center shrink-0">
                           <Folder className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold truncate group-hover:text-[var(--accent-blue)] transition-colors">
+                          <div className="text-xs font-semibold truncate transition-colors">
                             {proj.title}
                           </div>
                           <div className="text-[10px] text-[var(--text-secondary)]">
@@ -182,7 +182,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                           <span>Added</span>
                         </span>
                       ) : (
-                        <span className="text-xs text-[var(--text-secondary)] group-hover:text-[var(--accent-blue)] shrink-0">
+                        <span className="text-xs text-[var(--color-blue)] group-hover:underline shrink-0 font-medium">
                           + Add
                         </span>
                       )}
@@ -195,9 +195,9 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCreatingNew(true)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 transition-all cursor-pointer btn-quad-border"
+                  className="btn-outline w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                  <Plus className="w-3.5 h-3.5 text-current" />
                   <span>Create New Project for this Paper</span>
                 </button>
               </div>
@@ -213,7 +213,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                   placeholder="e.g. Optics & Wave Theory Prep"
                   value={newProjectTitle}
                   onChange={(e) => setNewProjectTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                 />
               </div>
 
@@ -224,7 +224,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                   placeholder="e.g. Physics (Optional)"
                   value={newProjectSubject}
                   onChange={(e) => setNewProjectSubject(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-blue)]"
+                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                 />
               </div>
 
@@ -233,14 +233,14 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                   type="button"
                   onClick={() => setIsCreatingNew(false)}
                   disabled={isCreating}
-                  className="px-3.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-elevated)] border border-[var(--border-divider)] cursor-pointer btn-quad-border"
+                  className="btn-outline px-3.5 py-1.5 rounded-lg text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="px-4 py-2 bg-[var(--accent-blue)] hover:opacity-90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 btn-quad-border"
+                  className="btn-primary px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isCreating ? (
                     <>

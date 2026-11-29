@@ -302,8 +302,8 @@ export const SignIn: React.FC<SignInProps> = ({
 
         {/* Error Message Display below form */}
         {errorMessage && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-rose-300 text-xs text-left animate-in fade-in">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 flex items-start gap-2.5 text-[var(--color-red)] text-xs text-left animate-in fade-in">
+            <AlertCircle className="w-4 h-4 text-[var(--color-red)] shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}

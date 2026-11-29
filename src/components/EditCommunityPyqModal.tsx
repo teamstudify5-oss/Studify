@@ -169,7 +169,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[var(--modal-backdrop)]"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -180,7 +180,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-paper-title"
-        className="relative w-full max-w-lg bg-[var(--surface-main)]/95 backdrop-blur-md border border-[var(--border-divider)] rounded-2xl shadow-2xl p-6 text-[var(--text-primary)] space-y-5 max-h-[90vh] overflow-y-auto"
+        className="relative w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] p-6 text-[var(--text-primary)] space-y-5 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-divider)]">
@@ -191,7 +191,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
             onClick={() => {
               if (!isSubmitting) onClose();
             }}
-            className="btn-quad-border p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer disabled:opacity-40"
+            className="btn-outline p-1.5 rounded-lg cursor-pointer disabled:opacity-40"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -199,8 +199,8 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
         </div>
 
         {errorMessage && (
-          <div className="p-3 bg-[var(--accent-red)]/15 border border-[var(--accent-red)]/30 rounded-xl text-xs text-[var(--accent-red)] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[var(--accent-red)]" />
+          <div className="p-3 bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 rounded-xl text-xs text-[var(--color-red)] flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[var(--color-red)]" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -212,7 +212,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--accent-blue)]"
+              className="w-full px-3.5 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
               required
             />
           </div>
@@ -223,7 +223,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)] cursor-pointer"
               >
                 {POPULAR_SUBJECTS.filter((s) => s !== 'Other').map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -239,7 +239,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               <select
                 value={examBoard}
                 onChange={(e) => setExamBoard(e.target.value as ExamBoard)}
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)] cursor-pointer"
               >
                 {EXAM_BOARDS.map((b) => (
                   <option key={b} value={b}>{b}</option>
@@ -254,7 +254,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value as GradeLevel)}
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)] cursor-pointer"
               >
                 {GRADE_LEVELS.map((g) => (
                   <option key={g} value={g}>{g}</option>
@@ -267,7 +267,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-blue)] cursor-pointer"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-[var(--input-focus)] cursor-pointer"
               >
                 {YEARS.map((y) => (
                   <option key={y} value={y}>{y}</option>
@@ -283,7 +283,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               value={chapter}
               onChange={(e) => setChapter(e.target.value)}
               placeholder="e.g. Thermodynamics, Calculus, Full Syllabus"
-              className="w-full px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--accent-blue)]"
+              className="w-full px-3.5 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
             />
           </div>
 
@@ -294,7 +294,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Add key highlights, paper set number, or instructions for students..."
-              className="w-full px-3.5 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--accent-blue)] resize-none"
+              className="w-full px-3.5 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] resize-none"
             />
           </div>
 
@@ -306,7 +306,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
                 value={totalMarks}
                 onChange={(e) => setTotalMarks(e.target.value)}
                 placeholder="Unspecified"
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--accent-blue)]"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                 min={1}
                 max={500}
               />
@@ -318,7 +318,7 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
                 value={timeAllowedMinutes}
                 onChange={(e) => setTimeAllowedMinutes(e.target.value)}
                 placeholder="Unspecified"
-                className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border-divider)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--accent-blue)]"
+                className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)]"
                 min={10}
                 max={600}
               />
@@ -330,14 +330,14 @@ export const EditCommunityPyqModal: React.FC<EditCommunityPyqModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] font-medium transition-colors cursor-pointer border border-[var(--border-divider)] shadow-xs disabled:opacity-40"
+              className="btn-outline px-4 py-2 rounded-xl font-medium cursor-pointer shadow-xs disabled:opacity-40"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-[var(--accent-blue)] hover:opacity-90 text-white font-bold transition-all flex items-center gap-1.5 shadow-md disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl btn-primary font-bold flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <span>Saving...</span>
