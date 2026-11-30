@@ -15,7 +15,8 @@ import {
   Zap,
   Moon,
   Sun,
-  Star
+  Star,
+  GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -107,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Full-Width Google Workspace–Style Top Header Bar */}
-      <header className="w-full bg-[var(--surface-main)] border-b border-[var(--border-divider)] shadow-[var(--shadow-card)] transition-colors">
+      <header className="print:hidden w-full bg-[var(--surface-main)] border-b border-[var(--border-divider)] shadow-[var(--shadow-card)] transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Menu Toggle + Brand Wordmark */}
           <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
@@ -165,6 +166,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentTab('predictor')}
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                currentTab === 'predictor'
+                  ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
+                  : 'btn-outline'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-current" />
+              <span>Exam Predictor</span>
+            </button>
 
             <button
               type="button"
@@ -385,6 +399,38 @@ export const Navbar: React.FC<NavbarProps> = ({
             <ChevronRight
               className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
                 currentTab === 'workspace' ? 'text-[var(--color-purple)]' : 'text-[var(--text-muted)]'
+              }`}
+            />
+          </button>
+
+          {/* Exam Predictor */}
+          <button
+            type="button"
+            onClick={() => handleNavClick('predictor')}
+            className={`w-full text-left px-3.5 py-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
+              currentTab === 'predictor'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold border border-[var(--color-blue)]/30'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2 rounded-lg transition-colors ${
+                  currentTab === 'predictor'
+                    ? 'bg-[var(--surface-main)] text-[var(--color-blue)]'
+                    : 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)]'
+                }`}
+              >
+                <GraduationCap className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-[var(--text-primary)]">Exam Predictor</span>
+                <span className="text-[11px] text-[var(--text-muted)]">AI PYQ trends, papers & mock tests</span>
+              </div>
+            </div>
+            <ChevronRight
+              className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
+                currentTab === 'predictor' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
               }`}
             />
           </button>

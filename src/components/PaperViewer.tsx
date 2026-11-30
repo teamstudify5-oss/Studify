@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ZoomIn,
   ZoomOut,
   Download,
   BookOpen,
+  FileText,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -78,6 +79,21 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
   const primaryPdfTarget = !isImagePaper ? paper.filePath || paper.fileUrl || null : null;
   const serializedImagesKey = rawImageTargets.join('|');
 
+  const supportsInlinePdfIframe = useMemo(() => {
+    if (typeof navigator === 'undefined') return true;
+    if ((navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false) {
+      return false;
+    }
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) {
+      return false;
+    }
+    if (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) {
+      return false;
+    }
+    return true;
+  }, []);
+
   useEffect(() => {
     setCurrentImagePageIndex(0);
   }, [paper.id]);
@@ -118,6 +134,12 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
       }
 
       if (primaryPdfTarget) {
+        if (!supportsInlinePdfIframe) {
+          setPreviewPdfUrl(null);
+          setResolvedImageUrls([]);
+          setLoadingPreview(false);
+          return;
+        }
         setLoadingPreview(true);
         try {
           const res = await resolvePreviewBlobUrl(primaryPdfTarget);
@@ -157,7 +179,7 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
         }
       });
     };
-  }, [paper.id, isImagePaper, primaryPdfTarget, serializedImagesKey, reloadNonce]);
+  }, [paper.id, isImagePaper, primaryPdfTarget, serializedImagesKey, reloadNonce, supportsInlinePdfIframe]);
 
   const handleZoom = (delta: number) => {
     setZoomLevel((prev) => Math.min(140, Math.max(75, prev + delta)));
@@ -443,6 +465,34 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                 <div className="py-16 text-center text-xs text-[var(--text-secondary)] border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] p-8 space-y-3 shadow-[var(--shadow-card)]">
                   <div className="w-5 h-5 border-2 border-[var(--text-secondary)] border-t-transparent rounded-full animate-spin mx-auto" />
                   <p>Loading embedded PDF preview...</p>
+                </div>
+              ) : primaryPdfTarget && !supportsInlinePdfIframe ? (
+                <div className="py-16 px-6 text-center border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] space-y-4 shadow-[var(--shadow-card)]">
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-blue-bg)] text-[var(--color-blue)] flex items-center justify-center mx-auto">
+                    <FileText className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1 max-w-md mx-auto">
+                    <p className="text-sm font-semibold text-[var(--text-primary)] break-all">
+                      {paper.fileName || paper.title}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {paper.fileSizeBytes
+                        ? `${(paper.fileSizeBytes / (1024 * 1024) >= 1 ? `${(paper.fileSizeBytes / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(paper.fileSizeBytes / 1024))} KB`)} · `
+                        : ''}
+                      Tap below to download this question paper directly to your device.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={onDownload}
+                      disabled={isDownloading}
+                      className="btn-primary px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-60"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{isDownloading ? 'Preparing Download...' : 'Download'}</span>
+                    </button>
+                  </div>
                 </div>
               ) : previewPdfUrl ? (
                 <div className="space-y-3">

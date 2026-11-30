@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Search, RotateCcw, SlidersHorizontal, FileText, AlertCircle } from 'lucide-react';
+import { Search, RotateCcw, FileText, AlertCircle } from 'lucide-react';
 import { Paper, FilterState } from '../types';
 import { PaperCard } from '../components/PaperCard';
-import { EXAM_BOARDS, GRADE_LEVELS, POPULAR_SUBJECTS, YEARS } from '../data/samplePapers';
 import { AddToProjectModal } from '../components/workspace/AddToProjectModal';
 import { EditCommunityPyqModal } from '../components/EditCommunityPyqModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -47,11 +46,15 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
     [papers]
   );
 
-  const [searchQuery, setSearchQuery] = useState(initialFilters?.search || initialFilters?.searchQuery || '');
-  const [selectedBoard, setSelectedBoard] = useState(initialFilters?.board || 'all');
-  const [selectedGrade, setSelectedGrade] = useState(initialFilters?.grade || 'all');
-  const [selectedSubject, setSelectedSubject] = useState(initialFilters?.subject || 'all');
-  const [selectedYear, setSelectedYear] = useState(initialFilters?.year || 'all');
+  const initialSearchText = useMemo(() => {
+    const direct = initialFilters?.search || initialFilters?.searchQuery;
+    if (direct) return direct;
+    return [initialFilters?.board, initialFilters?.subject, initialFilters?.grade, initialFilters?.year]
+      .filter((val) => val && val !== 'all')
+      .join(' ');
+  }, [initialFilters]);
+
+  const [searchQuery, setSearchQuery] = useState(initialSearchText);
   const [sortBy, setSortBy] = useState<'latest' | 'popular' | 'rating' | 'yearDesc' | 'yearAsc'>('latest');
   const [selectedPaperForProject, setSelectedPaperForProject] = useState<Paper | null>(null);
   const [editingPaper, setEditingPaper] = useState<Paper | null>(null);
@@ -60,39 +63,29 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const filteredPapers = useMemo(() => {
+    const tokens = searchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
     return visiblePapers
       .filter((paper) => {
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchTitle = paper.title.toLowerCase().includes(q);
-          const matchSubject = paper.subject.toLowerCase().includes(q);
-          const matchBoard = paper.examBoard.toLowerCase().includes(q);
-          const matchGrade = paper.grade.toLowerCase().includes(q);
-          const matchYear = paper.year.toString().includes(q);
-          const matchChapter = paper.chapter ? paper.chapter.toLowerCase().includes(q) : false;
-          const matchUploader = (paper.uploaderDisplayName || paper.submittedBy?.name || '').toLowerCase().includes(q);
-          if (!matchTitle && !matchSubject && !matchBoard && !matchGrade && !matchYear && !matchChapter && !matchUploader) {
-            return false;
-          }
-        }
+        if (tokens.length === 0) return true;
+        const searchableText = [
+          paper.title,
+          paper.subject,
+          paper.examBoard,
+          paper.grade,
+          paper.year.toString(),
+          paper.chapter || '',
+          paper.uploaderDisplayName || paper.submittedBy?.name || '',
+          ...(paper.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
 
-        if (selectedBoard !== 'all' && paper.examBoard !== selectedBoard) {
-          return false;
-        }
-
-        if (selectedGrade !== 'all' && paper.grade !== selectedGrade) {
-          return false;
-        }
-
-        if (selectedSubject !== 'all' && paper.subject !== selectedSubject) {
-          return false;
-        }
-
-        if (selectedYear !== 'all' && paper.year.toString() !== selectedYear) {
-          return false;
-        }
-
-        return true;
+        return tokens.every((token) => searchableText.includes(token));
       })
       .sort((a, b) => {
         if (sortBy === 'latest') {
@@ -112,21 +105,12 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
         }
         return 0;
       });
-  }, [visiblePapers, searchQuery, selectedBoard, selectedGrade, selectedSubject, selectedYear, sortBy]);
+  }, [visiblePapers, searchQuery, sortBy]);
 
-  const hasActiveFilters =
-    searchQuery.trim() !== '' ||
-    selectedBoard !== 'all' ||
-    selectedGrade !== 'all' ||
-    selectedSubject !== 'all' ||
-    selectedYear !== 'all';
+  const hasActiveFilters = searchQuery.trim() !== '';
 
   const resetFilters = () => {
     setSearchQuery('');
-    setSelectedBoard('all');
-    setSelectedGrade('all');
-    setSelectedSubject('all');
-    setSelectedYear('all');
     setSortBy('latest');
   };
 
@@ -196,88 +180,6 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           </button>
         )}
       </form>
-
-      {/* Filter Deck */}
-      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 sm:p-5 shadow-[var(--shadow-card)] space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--color-blue)]" />
-            <span>Filter Archive</span>
-          </div>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="btn-outline text-xs font-medium flex items-center gap-1 px-2.5 py-1 rounded-lg cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset filters</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {/* Exam Board */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-[var(--text-secondary)]">Exam Board</label>
-            <select
-              value={selectedBoard}
-              onChange={(e) => setSelectedBoard(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
-            >
-              <option value="all">All Boards</option>
-              {EXAM_BOARDS.map((board) => (
-                <option key={board} value={board}>{board}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Grade */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-[var(--text-secondary)]">Class / Level</label>
-            <select
-              value={selectedGrade}
-              onChange={(e) => setSelectedGrade(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
-            >
-              <option value="all">All Classes</option>
-              {GRADE_LEVELS.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Subject */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-[var(--text-secondary)]">Subject</label>
-            <select
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
-            >
-              <option value="all">All Subjects</option>
-              {POPULAR_SUBJECTS.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Year */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-[var(--text-secondary)]">Year</label>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--border-hover)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] transition-colors"
-            >
-              <option value="all">All Years</option>
-              {YEARS.map((y) => (
-                <option key={y} value={y.toString()}>{y}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
 
       {/* Results Header */}
       <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
@@ -372,7 +274,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           </div>
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">No question papers found</h3>
           <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
-            Try adjusting your search query or reset the filters to discover available papers.
+            Try adjusting your search query to discover available question papers.
           </p>
           {hasActiveFilters && (
             <button
@@ -380,7 +282,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
               onClick={resetFilters}
               className="btn-outline px-4 py-1.5 font-semibold text-xs rounded-lg shadow-xs cursor-pointer"
             >
-              Reset all filters
+              Clear search
             </button>
           )}
         </div>

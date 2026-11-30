@@ -27,6 +27,7 @@ import { StudyProject } from './types/workspace';
 import { downloadPaperAsset } from './services/paperDownloadService';
 import { DownloadLimitModal } from './components/DownloadLimitModal';
 import { downloadQuotaService, DownloadQuota } from './services/downloadQuotaService';
+import { ExamPredictorPage } from './pages/ExamPredictorPage';
 
 function MainApp() {
   const { isAuthenticated, currentUser, authReady, openAuthModal } = useAuth();
@@ -207,6 +208,8 @@ function MainApp() {
 
     if (path === 'workspace') {
       setCurrentTab('workspace');
+    } else if (path === 'predictor') {
+      setCurrentTab('predictor');
     } else if (path === 'login') {
       setCurrentTab('login');
     } else if (path === 'signup') {
@@ -241,6 +244,8 @@ function MainApp() {
             setCurrentTab(currentPath);
           }
         });
+      } else if (currentPath === 'predictor') {
+        setCurrentTab('predictor');
       } else if (currentPath === '' || currentPath === 'home') {
         setCurrentTab('home');
       }
@@ -634,10 +639,19 @@ function MainApp() {
             autoOpenNoteComposer={autoOpenProjectNoteComposer}
           />
         )}
+
+        {currentTab === 'predictor' && (
+          <ExamPredictorPage
+            papers={papers}
+            onNavigateToBrowse={handleNavigateToBrowse}
+            onRequireLogin={() => setIsLoginRequiredOpen(true)}
+            onToast={showToast}
+          />
+        )}
       </main>
 
       {/* Solid Footer */}
-      <footer className="relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]">
+      <footer className="print:hidden relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 font-bold text-[var(--text-primary)]">
             <span className="text-[var(--color-blue)]">Studify</span>
@@ -646,6 +660,7 @@ function MainApp() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--text-secondary)]">
             <button onClick={() => setCurrentTab('home')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Home</button>
+            <button onClick={() => setCurrentTab('predictor')} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Exam Predictor</button>
             <button onClick={() => setCurrentTab('workspace')} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Study Workspace</button>
             <button onClick={() => setCurrentTab('browse')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Explore PYQs</button>
             <button onClick={() => setCurrentTab('about')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">About</button>
