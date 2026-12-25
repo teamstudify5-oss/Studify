@@ -3,7 +3,7 @@ import {
   Folder,
   Plus,
   CheckCircle2,
-  Zap,
+  StickyNote,
   Trash2,
   FileText,
   RotateCcw,
@@ -29,8 +29,10 @@ interface WorkspacePageProps {
   onDownloadPaper: (paper: Paper, e?: React.MouseEvent) => void;
   onNavigateToBrowse: () => void;
   initialProjectId?: string;
-  initialProjectTab?: 'tasks' | 'papers' | 'notes' | 'resources';
+  initialProjectTab?: 'tasks' | 'papers' | 'notes' | 'revision' | 'resources';
+  navigationNonce?: number;
   autoOpenNoteComposer?: boolean;
+  onNotify?: (message: string, variant?: 'info' | 'error') => void;
 }
 
 export const WorkspacePage: React.FC<WorkspacePageProps> = ({
@@ -40,15 +42,18 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   onNavigateToBrowse,
   initialProjectId,
   initialProjectTab = 'tasks',
+  navigationNonce = 0,
   autoOpenNoteComposer = false,
+  onNotify,
 }) => {
   const { currentUser, openAuthModal } = useAuth();
-  const [projects, setProjects] = useState<StudyProject[]>([]);
-  const [captures, setCaptures] = useState<QuickCaptureItem[]>([]);
+  const [projects, setProjects] = useState<StudyProject[]>(() => workspaceService.getProjects());
+  const [captures, setCaptures] = useState<QuickCaptureItem[]>(() => workspaceService.getQuickCaptures());
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialProjectId || null);
-  const [requestedProjectTab, setRequestedProjectTab] = useState<'tasks' | 'papers' | 'notes' | 'resources'>(
+  const [requestedProjectTab, setRequestedProjectTab] = useState<'tasks' | 'papers' | 'notes' | 'revision' | 'resources'>(
     initialProjectTab
   );
+  const [localNavNonce, setLocalNavNonce] = useState<number>(navigationNonce);
   const [shouldOpenNoteComposer, setShouldOpenNoteComposer] = useState<boolean>(autoOpenNoteComposer);
   const [activeTab, setActiveTab] = useState<'projects' | 'inbox'>('projects');
 
@@ -69,12 +74,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [totalNotes, setTotalNotes] = useState<number>(0);
 
   useEffect(() => {
+    setProjects(workspaceService.getProjects());
+    setCaptures(workspaceService.getQuickCaptures());
     if (initialProjectId) {
       setActiveProjectId(initialProjectId);
       setRequestedProjectTab(initialProjectTab);
       setShouldOpenNoteComposer(autoOpenNoteComposer);
+      setLocalNavNonce((n) => n + 1);
     }
-  }, [initialProjectId, initialProjectTab, autoOpenNoteComposer]);
+  }, [initialProjectId, initialProjectTab, autoOpenNoteComposer, navigationNonce]);
 
   const fetchNotesCount = async (currentProjects?: StudyProject[]) => {
     const projectSource = currentProjects || workspaceService.getProjects();
@@ -202,9 +210,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setActiveProjectId(created.id);
   };
 
-  const handleOpenProject = (id: string, tab: 'tasks' | 'papers' | 'notes' | 'resources' = 'tasks', openComposer = false) => {
+  const handleOpenProject = (id: string, tab: 'tasks' | 'papers' | 'notes' | 'revision' | 'resources' = 'tasks', openComposer = false) => {
     setRequestedProjectTab(tab);
     setShouldOpenNoteComposer(openComposer);
+    setLocalNavNonce((n) => n + 1);
     setActiveProjectId(id);
     workspaceService.recordSessionState({ activeProjectId: id });
   };
@@ -253,6 +262,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             onProjectUpdated={() => loadData()}
             onAttachMorePapers={onNavigateToBrowse}
             initialTab={requestedProjectTab}
+            navigationNonce={localNavNonce}
             autoOpenNoteComposer={shouldOpenNoteComposer}
             onOpenQuickCapture={(projectId) => handleRequestQuickCapture(projectId)}
           />
@@ -261,8 +271,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             isOpen={isQuickCaptureOpen}
             onClose={() => setIsQuickCaptureOpen(false)}
             defaultProjectId={captureDefaultProjectId || selectedProject.id}
-            onSaved={() => {
+            onSaved={(savedTitle, savedProjectId) => {
               loadData();
+              if (savedProjectId) {
+                handleOpenProject(savedProjectId, 'notes', false);
+              }
+              onNotify?.(`Saved "${savedTitle}" to project notes`);
             }}
             onOpenProjectNotes={(projectId) => {
               handleOpenProject(projectId, 'notes', true);
@@ -292,11 +306,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Student Desktop Header */}
+      {/* Student Workspace Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-divider)] pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-purple)]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-blue)]">
               Personal Study Workspace
             </span>
             <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -308,7 +322,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             {currentUser ? `Welcome back, ${currentUser.name.split(' ')[0]}` : 'Study Workspace'}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-xl">
-            A focused environment to organize subjects, manage milestones, capture notes, and track PYQ practice.
+            Organize subjects, manage milestones, save quick notes, and track PYQ practice.
           </p>
         </div>
 
@@ -317,10 +331,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <button
             type="button"
             onClick={() => handleRequestQuickCapture()}
-            className="btn-charcoal px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-outline px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
-            <span>Quick Capture</span>
+            <StickyNote className="w-3.5 h-3.5 text-[var(--color-blue)]" />
+            <span>Quick Note</span>
           </button>
 
           <button
@@ -377,7 +391,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       {previousSession && previousSession.activeProjectId && (
         <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex items-center justify-between gap-3 shadow-[var(--shadow-card)]">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/25 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center shrink-0">
               <RotateCcw className="w-3.5 h-3.5" />
             </div>
             <div className="text-xs">
@@ -402,7 +416,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Projects</span>
-            <Folder className="w-3.5 h-3.5 text-[var(--color-purple)]" />
+            <Folder className="w-3.5 h-3.5 text-[var(--color-blue)]" />
           </div>
           <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{projects.length}</div>
           <div className="text-[11px] text-[var(--text-muted)]">Subject workspaces</div>
@@ -411,7 +425,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Total Notes</span>
-            <FileText className="w-3.5 h-3.5 text-[var(--color-orange)]" />
+            <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
           </div>
           <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{totalNotes}</div>
           <div className="text-[11px] text-[var(--text-muted)]">
@@ -464,13 +478,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
           }`}
         >
-          Quick-Capture Scratchpad ({captures.length})
+          Notes Scratchpad ({captures.length})
         </button>
       </div>
 
       {/* TAB 1: Projects Grid */}
       {activeTab === 'projects' && (
-        <div className="space-y-6">
+        <div key="ws-projects" className="space-y-6 studify-panel-enter">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {projects.map((proj) => {
               const compTasks = proj.tasks.filter((t) => t.completed).length;
@@ -566,9 +580,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         </div>
       )}
 
-      {/* TAB 2: Quick-Capture Scratchpad */}
+      {/* TAB 2: Notes Scratchpad */}
       {activeTab === 'inbox' && (
-        <div className="space-y-4">
+        <div key="ws-inbox" className="space-y-4 studify-panel-enter">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5 text-xs">
               {['all', 'thought', 'formula', 'doubt', 'resource'].map((f) => (
@@ -590,24 +604,24 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <button
               type="button"
               onClick={() => handleRequestQuickCapture()}
-              className="btn-charcoal px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
-              <span>Capture Thought</span>
+              <StickyNote className="w-3.5 h-3.5" />
+              <span>Add Quick Note</span>
             </button>
           </div>
 
           {filteredCaptures.length === 0 ? (
             <div className="p-8 text-center bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] rounded-xl space-y-2.5">
-              <Zap className="w-6 h-6 text-[var(--color-orange)] mx-auto" />
+              <StickyNote className="w-6 h-6 text-[var(--color-blue)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 {projects.length === 0
-                  ? 'Create a Study Project to start capturing'
-                  : 'No Quick Captures yet'}
+                  ? 'Create a Study Project to save quick notes'
+                  : 'No quick notes yet'}
               </div>
               <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
                 {projects.length === 0
-                  ? 'Quick Capture saves thoughts, formulas, and doubts inside a project workspace.'
+                  ? 'Quick Notes save formulas, exam doubts, and short reminders inside a project workspace.'
                   : 'Save formulas, exam doubts, and quick study reminders directly into any of your projects.'}
               </p>
               <button
@@ -615,7 +629,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 onClick={() => handleRequestQuickCapture()}
                 className="px-4 py-1.5 btn-primary text-xs font-semibold rounded-lg cursor-pointer"
               >
-                {projects.length === 0 ? 'Create Project & Capture' : 'Capture Thought'}
+                {projects.length === 0 ? 'Create Project & Add Note' : 'Add Quick Note'}
               </button>
             </div>
           ) : (
@@ -633,7 +647,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="font-mono text-[10px] uppercase text-[var(--color-orange)] font-semibold">
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-blue)] font-semibold">
                           {item.type}{projName ? ` · ${projName}` : ''}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums shrink-0">
@@ -715,8 +729,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         isOpen={isQuickCaptureOpen}
         onClose={() => setIsQuickCaptureOpen(false)}
         defaultProjectId={captureDefaultProjectId || projects[0]?.id}
-        onSaved={() => {
+        onSaved={(savedTitle, savedProjectId) => {
           loadData();
+          if (savedProjectId) {
+            handleOpenProject(savedProjectId, 'notes', false);
+          }
+          onNotify?.(`Saved "${savedTitle}" to project notes`);
         }}
         onOpenProjectNotes={(projectId) => {
           handleOpenProject(projectId, 'notes', true);

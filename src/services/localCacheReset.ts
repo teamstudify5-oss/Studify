@@ -32,6 +32,7 @@ const LOCAL_PREFIXES = [
   'studify_test_',
   'studify_upload_',
   'studify_draft_',
+  'studify_solve_',
   'pyq_papers',
   'pyq_saved_',
   'pyq_registered_',

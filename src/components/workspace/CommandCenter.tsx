@@ -10,14 +10,13 @@ import {
   ArrowRight, 
   X, 
   Command, 
-  Zap,
-  CheckCircle2,
-  Clock,
-  GraduationCap
+  StickyNote,
+  Inbox
 } from 'lucide-react';
 import { Paper } from '../../types';
 import { StudyProject, QuickCaptureItem } from '../../types/workspace';
 import { workspaceService } from '../../services/workspaceService';
+import { WorkspaceProjectTab } from '../../utils/navigation';
 
 interface CommandCenterProps {
   isOpen: boolean;
@@ -25,7 +24,7 @@ interface CommandCenterProps {
   papers: Paper[];
   onNavigate: (tab: string) => void;
   onSelectPaper: (paper: Paper) => void;
-  onOpenProject: (projectId: string) => void;
+  onOpenProject: (projectId: string, tab?: WorkspaceProjectTab) => void;
   onOpenQuickCapture: () => void;
 }
 
@@ -107,10 +106,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
   // Quick navigation shortcuts
   const navigationActions = [
-    { id: 'nav-predictor', title: 'Open AI Exam Predictor', subtitle: 'PYQ trend analysis, predicted papers & mock tests', icon: GraduationCap, action: () => { onNavigate('predictor'); onClose(); } },
-    { id: 'nav-workspace', title: 'Open Study Workspace & Projects', subtitle: 'Personal desktop, notes & tasks', icon: Folder, action: () => { onNavigate('workspace'); onClose(); } },
-    { id: 'nav-quick-capture', title: 'Quick Capture Thought / Formula', subtitle: 'Instant scratchpad capture', icon: Zap, action: () => { onClose(); onOpenQuickCapture(); } },
+    { id: 'nav-workspace', title: 'Open Study Workspace & Projects', subtitle: 'Projects, notes & study tasks', icon: Folder, action: () => { onNavigate('workspace'); onClose(); } },
+    { id: 'nav-quick-capture', title: 'Add Quick Note or Formula', subtitle: 'Save to your project scratchpad', icon: StickyNote, action: () => { onClose(); onOpenQuickCapture(); } },
     { id: 'nav-browse', title: 'Explore All Past Question Papers', subtitle: 'Search CBSE, ICSE, JEE, NEET', icon: Search, action: () => { onNavigate('browse'); onClose(); } },
+    { id: 'nav-requests', title: 'Community Paper Request Board', subtitle: 'Request missing papers or fulfill open asks', icon: Inbox, action: () => { onNavigate('requests'); onClose(); } },
     { id: 'nav-bookmarks', title: 'View Saved Bookmarks', subtitle: 'Your starred papers', icon: Bookmark, action: () => { onNavigate('profile-bookmarks'); onClose(); } },
   ].filter((a) => !normalizedQuery || a.title.toLowerCase().includes(normalizedQuery) || a.subtitle.toLowerCase().includes(normalizedQuery));
 
@@ -124,7 +123,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Command search palette"
-        className="w-full max-w-2xl bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)]"
+        className="w-full max-w-2xl bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)] animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -158,7 +157,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {/* Projects Results */}
           {matchingProjects.length > 0 && (
             <div className="space-y-1.5 pt-2 first:pt-0">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-purple)] font-semibold px-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-blue)] font-semibold px-2">
                 Study Workspace Projects
               </div>
               {matchingProjects.map((proj) => (
@@ -171,7 +170,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--surface-elevated)] flex items-center justify-between group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-purple-bg)] border border-[var(--color-purple)]/25 text-[var(--color-purple)] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/25 text-[var(--color-blue)] flex items-center justify-center shrink-0">
                       <Folder className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -225,23 +224,27 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             </div>
           )}
 
-          {/* Quick Captures */}
+          {/* Quick Notes */}
           {matchingCaptures.length > 0 && (
             <div className="space-y-1.5 pt-3">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-orange)] font-semibold px-2">
-                Quick Captures & Scratchpad
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] font-semibold px-2">
+                Notes &amp; Scratchpad
               </div>
               {matchingCaptures.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => {
-                    onNavigate('workspace');
+                    if (item.projectId) {
+                      onOpenProject(item.projectId, 'notes');
+                    } else {
+                      onNavigate('workspace');
+                    }
                     onClose();
                   }}
                   className="p-2.5 rounded-xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] cursor-pointer text-xs space-y-1 transition-colors"
                 >
                   <div className="font-semibold text-[var(--text-primary)] flex items-center justify-between">
-                    <span className="text-[var(--color-orange)]">{item.title || 'Quick Note'}</span>
+                    <span className="text-[var(--color-blue)]">{item.title || 'Quick Note'}</span>
                     <span className="text-[10px] text-[var(--text-secondary)]">{item.type}</span>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)] line-clamp-1">{item.content}</p>
@@ -253,7 +256,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {/* Navigation & Commands */}
           <div className="space-y-1.5 pt-3">
             <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold px-2">
-              Instant Actions & Navigation
+              Instant Actions &amp; Navigation
             </div>
             {navigationActions.map((item) => {
               const Icon = item.icon;
@@ -264,7 +267,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--surface-elevated)] flex items-center justify-between group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[var(--text-secondary)] group-hover:text-[var(--color-orange)] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[var(--text-secondary)] group-hover:text-[var(--color-blue)] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -286,7 +289,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         {/* Footer tip */}
         <div className="p-3 border-t border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <span>Navigate with arrows, press <kbd className="font-mono bg-[var(--surface-main)] border border-[var(--border-divider)] px-1.5 py-0.5 rounded text-[var(--text-primary)] text-[10px]">ESC</kbd> to close</span>
-          <span className="text-[var(--text-muted)] font-medium">Studify Student Command Center</span>
+          <span className="text-[var(--text-muted)] font-medium">Quick Search</span>
         </div>
       </div>
     </div>

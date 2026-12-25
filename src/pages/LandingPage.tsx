@@ -1,16 +1,18 @@
-import React from 'react';
-import { Search, BookOpen, Bookmark, UploadCloud, ArrowRight, Star, CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
-import { Paper } from '../types';
+import React, { useState } from 'react';
+import { Search, BookOpen, ArrowRight, Star, AlertCircle, RotateCcw } from 'lucide-react';
+import { Paper, FilterState } from '../types';
 import { AppPerformanceFeedbackSection } from '../components/AppPerformanceFeedbackSection';
 
 interface LandingPageProps {
-  onNavigateToSearch: () => void;
+  onNavigateToSearch: (filters?: Partial<FilterState> & { search?: string }) => void;
   onSelectPaper: (paper: Paper) => void;
   samplePapers: Paper[];
   isLoadingPapers?: boolean;
   papersError?: string | null;
   onRetryLoadPapers?: () => void;
 }
+
+const QUICK_BOARDS = ['CBSE', 'ICSE', 'JEE Main', 'NEET UG'];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigateToSearch,
@@ -20,73 +22,87 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   papersError = null,
   onRetryLoadPapers,
 }) => {
-  // Mechanism: Sort papers by ratings descending, displaying the top 3 highest-rated papers
+  const [heroQuery, setHeroQuery] = useState('');
+
+  // Top-rated approved papers
   const showcasePapers = [...samplePapers]
     .filter((p) => p.status === 'approved')
     .sort((a, b) => (b.rating || 0) - (a.rating || 0))
     .slice(0, 3);
 
-  return (
-    <div className="space-y-16 sm:space-y-20 pb-20 overflow-hidden">
-      {/* Hero Section */}
-      <section className="relative pt-8 sm:pt-16 pb-12 px-4 sm:px-6 max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Core Message */}
-          <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
-            {/* Introductory Label — Clean unboxed text, no loud pill capsules */}
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[var(--color-blue)]">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Free & Open Study Repository</span>
-            </div>
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = heroQuery.trim();
+    onNavigateToSearch(clean ? { search: clean } : undefined);
+  };
 
-            {/* Main Heading */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[var(--text-primary)] tracking-tight leading-[1.14]">
-              Previous Year Questions.{' '}
+  return (
+    <div className="space-y-14 sm:space-y-16 pb-16 overflow-hidden">
+      {/* Hero Section */}
+      <section className="relative pt-8 sm:pt-14 pb-8 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: Search-First Entry */}
+          <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-[var(--text-primary)] tracking-tight leading-[1.15]">
+              Previous Year Question Papers.{' '}
               <span className="text-[var(--color-blue)]">
-                Organized & Solved.
+                Find &amp; Download Free.
               </span>
             </h1>
 
-            {/* Supporting Text */}
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Browse authentic previous year question papers and historical chapter weightages for CBSE, ICSE, JEE, and NEET. Completely free with no paywalls.
+              Browse authentic past examination papers across CBSE, ICSE, JEE, and NEET. Search by board, class, subject, or year with no paywalls.
             </p>
 
-            {/* Actions: Side-by-side alignment, compact and purposeful */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+            {/* Immediate Inline Search Bar */}
+            <form
+              onSubmit={handleHeroSearch}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-xl mx-auto lg:mx-0 bg-[var(--surface-main)] border border-[var(--border-divider)] focus-within:border-[var(--input-focus)] rounded-xl p-1.5 shadow-[var(--shadow-card)] transition-colors"
+            >
+              <div className="flex items-center gap-2.5 flex-1 min-w-0 px-2.5">
+                <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                <input
+                  type="text"
+                  value={heroQuery}
+                  onChange={(e) => setHeroQuery(e.target.value)}
+                  placeholder="Search subject, board, class, or year (e.g. CBSE Physics 2024)..."
+                  aria-label="Search question papers"
+                  className="w-full py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] bg-transparent focus:outline-none"
+                />
+              </div>
               <button
-                type="button"
-                onClick={onNavigateToSearch}
-                className="px-5 py-2.5 sm:px-6 sm:py-3 btn-primary text-xs sm:text-sm font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                type="submit"
+                className="px-5 py-2.5 btn-primary text-xs sm:text-sm font-semibold rounded-lg flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
               >
-                <span>Browse Question Papers</span>
+                <span>Search Papers</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+            </form>
 
+            {/* Quick Board Shortcuts */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-xs">
+              <span className="text-[var(--text-muted)] mr-1">Popular:</span>
+              {QUICK_BOARDS.map((board) => (
+                <button
+                  key={board}
+                  type="button"
+                  onClick={() => onNavigateToSearch({ board })}
+                  className="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {board}
+                </button>
+              ))}
               <button
                 type="button"
-                onClick={onNavigateToSearch}
-                className="px-5 py-2.5 sm:px-6 sm:py-3 btn-charcoal text-xs sm:text-sm font-medium rounded-xl shrink-0 cursor-pointer shadow-xs"
+                onClick={() => onNavigateToSearch()}
+                className="px-2.5 py-1.5 text-xs font-semibold text-[var(--color-blue)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Explore Syllabus Topics
+                Browse all →
               </button>
-            </div>
-
-            {/* Academic Notice */}
-            <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs text-[var(--text-secondary)]">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-green)]" />
-                <span>100% Free Public Access</span>
-              </div>
-              <span className="text-[var(--border-divider)]">·</span>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-blue)]" />
-                <span>Free PDFs</span>
-              </div>
             </div>
           </div>
 
-          {/* Right Column: Clean floating document cards */}
+          {/* Right Column: Top-Rated Papers */}
           <div className="lg:col-span-5 relative">
             <div className="relative space-y-3 max-w-md mx-auto">
               {isLoadingPapers && showcasePapers.length === 0 ? (
@@ -94,9 +110,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {[0, 1, 2].map((skeletonIdx) => (
                     <div
                       key={skeletonIdx}
-                      className={`bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 space-y-2.5 animate-pulse shadow-[var(--shadow-card)] ${
-                        skeletonIdx === 1 ? 'lg:translate-x-2' : skeletonIdx === 2 ? 'lg:-translate-x-1' : ''
-                      }`}
+                      className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 space-y-2.5 animate-pulse shadow-[var(--shadow-card)]"
                     >
                       <div className="flex items-center justify-between">
                         <div className="h-3 w-32 rounded bg-[var(--surface-secondary)]" />
@@ -133,15 +147,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   )}
                 </div>
               ) : showcasePapers.length > 0 ? (
-                showcasePapers.map((paper, index) => (
+                showcasePapers.map((paper) => (
                   <div
                     key={paper.id}
                     onClick={() => onSelectPaper(paper)}
-                    className={`bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 transition-all duration-200 cursor-pointer shadow-[var(--shadow-card)] hover:shadow-md ${
-                      index === 1 ? 'lg:translate-x-2' : index === 2 ? 'lg:-translate-x-1' : ''
-                    }`}
+                    className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 transition-colors duration-150 cursor-pointer shadow-[var(--shadow-card)]"
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 text-xs">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
                         <span className="font-semibold text-[var(--color-blue)]">{paper.examBoard}</span>
                         <span className="text-[var(--text-muted)] opacity-60">·</span>
@@ -155,7 +167,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           <span>{Number(paper.rating).toFixed(1)}</span>
                         </div>
                       ) : (
-                        <span className="text-[10px] text-[var(--text-muted)]">Not rated</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">New</span>
                       )}
                     </div>
 
@@ -167,9 +179,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className="font-mono text-[11px] text-[var(--text-muted)]">
                         {paper.totalMarks && paper.totalMarks > 0 ? `${paper.totalMarks} Marks · ` : ''}{paper.subject}
                       </span>
-                      <span className="text-[var(--color-blue)] font-medium hover:underline text-[11px] flex items-center gap-0.5">
-                        <span>View Paper</span>
-                        <span>→</span>
+                      <span className="text-[var(--color-blue)] font-medium text-[11px]">
+                        Open →
                       </span>
                     </div>
                   </div>
@@ -187,7 +198,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </p>
                   <button
                     type="button"
-                    onClick={onNavigateToSearch}
+                    onClick={() => onNavigateToSearch()}
                     className="inline-flex items-center gap-1.5 text-xs text-[var(--color-blue)] hover:underline font-semibold pt-1 cursor-pointer"
                   >
                     <span>Explore Question Papers</span>
@@ -200,86 +211,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Feature Modules Below Hero */}
-      <section className="px-4 sm:px-6 max-w-6xl mx-auto space-y-8">
-        <div className="text-center space-y-1.5">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
-            Built for Focused Preparation
-          </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto">
-            Everything you need to master previous exam papers in one unified workspace.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* 1. Find the paper you need */}
-          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] flex items-center justify-center">
-              <Search className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              Find the paper you need
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Search by subject, examination, class, year, or specific chapter keywords with faceted instant filtering.
-            </p>
-          </div>
-
-          {/* 2. Your study library */}
-          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-teal-bg)] text-[var(--color-teal)] flex items-center justify-center">
-              <Bookmark className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              Your study library
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Bookmark useful papers and organize your exam resources into your personal revision dashboard.
-            </p>
-          </div>
-
-          {/* 3. Share useful resources */}
-          <div className="bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-5 space-y-3 transition-all shadow-[var(--shadow-card)]">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] flex items-center justify-center">
-              <UploadCloud className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              Share useful resources
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Upload past question papers from your school or coaching and receive peer ratings, notes, and community feedback.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* App Performance & User Experience Rating (Accessible to all students without account) */}
+      {/* App Performance & User Experience Rating */}
       <div id="app-performance-feedback">
         <AppPerformanceFeedbackSection />
       </div>
-
-      {/* Call to Action Banner */}
-      <section className="px-4 sm:px-6 max-w-4xl mx-auto">
-        <div className="rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] p-8 sm:p-10 text-center space-y-4 shadow-[var(--shadow-card)]">
-          <h3 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-            Ready to find your next paper?
-          </h3>
-
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-            Access past question papers directly in your browser. No paywalls, no forced logins.
-          </p>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onNavigateToSearch}
-              className="px-6 py-2.5 btn-charcoal text-xs sm:text-sm font-semibold rounded-xl shadow-xs cursor-pointer"
-            >
-              Explore PYQs
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };

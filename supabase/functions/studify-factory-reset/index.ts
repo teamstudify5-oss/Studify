@@ -26,8 +26,11 @@ interface TableResetSpec {
   category: 'content' | 'moderation';
 }
 
-// Foreign-key-safe deletion order (children/references first, parents last)
+// Foreign-key-safe deletion order (children/references first, parents last; storage_cleanup_queue last so BEFORE DELETE triggers don't repopulate it)
 const RESET_TABLES: TableResetSpec[] = [
+  { table: 'paper_request_spam_reports', pkColumn: 'id', category: 'content' },
+  { table: 'paper_request_upvotes', pkColumn: 'id', category: 'content' },
+  { table: 'paper_requests', pkColumn: 'id', category: 'content' },
   { table: 'paper_ratings', pkColumn: 'id', category: 'content' },
   { table: 'paper_reports', pkColumn: 'id', category: 'moderation' },
   { table: 'moderation_logs', pkColumn: 'id', category: 'moderation' },
@@ -40,6 +43,7 @@ const RESET_TABLES: TableResetSpec[] = [
   { table: 'app_feedback', pkColumn: 'id', category: 'content' },
   { table: 'community_pyqs', pkColumn: 'id', category: 'content' },
   { table: 'papers', pkColumn: 'id', category: 'content' },
+  { table: 'storage_cleanup_queue', pkColumn: 'id', category: 'content' },
 ];
 
 const corsHeaders: Record<string, string> = {

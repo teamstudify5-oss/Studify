@@ -14,24 +14,39 @@ interface ReportRemovalModalProps {
 
 const REASON_CATEGORIES: { value: RemovalReasonCategory; label: string; description: string }[] = [
   {
-    value: 'copyright',
-    label: 'Copyright concern',
-    description: 'Document infringes intellectual property or proprietary rights.',
+    value: 'broken_pdf',
+    label: 'Broken / unreadable PDF',
+    description: 'PDF fails to render, shows blank pages, or is corrupted.',
   },
   {
-    value: 'incorrect_content',
-    label: 'Incorrect content',
-    description: 'The questions, marking schemes, or answers contain errors or misleading guidance.',
+    value: 'missing_pages',
+    label: 'Missing pages',
+    description: 'Some question pages or sections are cut off or absent from the file.',
+  },
+  {
+    value: 'incorrect_metadata',
+    label: 'Incorrect board / year / subject',
+    description: 'Title, exam board, class/grade, subject, or year tag does not match the paper.',
+  },
+  {
+    value: 'duplicate_document',
+    label: 'Duplicate document',
+    description: 'This exact question paper already exists in the library.',
   },
   {
     value: 'poor_quality',
-    label: 'Poor quality',
-    description: 'Unreadable text, blurry scan, illegible handwriting, or missing pages.',
+    label: 'Blurry or poor scan quality',
+    description: 'Unreadable text, blurry scan, or illegible handwriting.',
   },
   {
-    value: 'duplicate',
-    label: 'Duplicate document',
-    description: 'This exact question paper already exists on Studify.',
+    value: 'incorrect_content',
+    label: 'Incorrect content / wrong paper',
+    description: 'The questions or document content are wrong or misleading.',
+  },
+  {
+    value: 'copyright',
+    label: 'Copyright concern',
+    description: 'Document infringes intellectual property or proprietary rights.',
   },
   {
     value: 'spam',

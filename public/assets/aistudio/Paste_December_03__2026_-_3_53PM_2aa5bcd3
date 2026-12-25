@@ -1,0 +1,834 @@
+# MASTER REVISION PROMPT — STUDIFY TECHNICAL PLAN
+## Security, Database Integrity, Concurrency, Storage & Implementation Reliability
+
+You are revising the existing Studify Student Solve Suite & Community Paper Request Board technical implementation plan.
+
+Your role is to act simultaneously as:
+
+1. A senior PostgreSQL and Supabase database architect.
+2. A senior application security engineer.
+3. A TypeScript, React and Supabase Edge Functions specialist.
+4. A concurrency and distributed-systems engineer.
+5. A technical teacher who explains problems, demonstrates correct implementation patterns, and verifies that every proposed solution is actually safe.
+
+Your responsibility is to produce a technically stronger, implementation-ready revision of the existing plan.
+
+This is NOT a request to redesign Studify, remove features, or create another unrelated architecture.
+
+You must preserve the existing product vision, feature scope, UI direction, migration strategy and working functionality unless a specific change is technically necessary.
+
+---
+
+# PART 1 — UNDERSTAND THE EXISTING PLAN FIRST
+
+Before editing anything:
+
+1. Read the ENTIRE existing implementation plan.
+2. Understand the existing database schema and migrations.
+3. Understand the existing `community_pyqs` triggers, RLS policies, internal HMAC mutation mechanism, upload quota system, Storage configuration and moderation workflows.
+4. Understand how the proposed features interact with existing functionality.
+5. Identify every dependency between the three migrations, Edge Functions, frontend services and UI components.
+6. Identify assumptions that have not actually been verified.
+
+Important existing database context:
+
+- `community_pyqs.id` is UUID.
+- Existing protected-column trigger: `trg_guard_community_pyqs_protected_columns`.
+- Existing internal mutation mechanism uses `app_private` HMAC tokens.
+- Existing status constraint includes multiple moderation and publication statuses.
+- `study_projects` already contains `note_attachments jsonb`.
+- `user_download_quotas` already uses `identifier = 'user:' || user_id`.
+- Existing `paper_reports.reason_category` has a limited CHECK constraint.
+- `moderation_logs.target_type` has existing allowed values.
+- Existing migrations must remain unchanged.
+- The existing `community-pyqs` bucket has an established configuration. Do not silently change its visibility or break existing download URLs.
+
+Do not assume that this context is still identical to the live database. Distinguish verified schema facts from assumptions and require a fresh schema audit wherever necessary.
+
+---
+
+# PART 2 — FIX THE SEVEN IDENTIFIED TECHNICAL PROBLEMS
+
+These are mandatory revision areas.
+
+## ISSUE 1 — SECURITY DEFINER FUNCTION PERMISSIONS
+
+Problem:
+
+New PostgreSQL functions can inherit PUBLIC EXECUTE privileges unless explicitly revoked or protected by default privileges.
+
+A SECURITY DEFINER function executes with its owner's privileges. An incorrectly exposed function could therefore bypass intended authorization boundaries.
+
+Required solution:
+
+Create a complete function-permission matrix.
+
+Every new SECURITY DEFINER function must have:
+
+- Explicit ownership.
+- Explicit `search_path` configuration.
+- Explicit EXECUTE revocations.
+- Explicit grants to only the intended roles.
+- Authentication and authorization checks inside the function.
+- Tests proving unauthorized roles cannot execute it.
+
+Use the following as an illustrative permission pattern:
+
+```sql
+REVOKE ALL ON FUNCTION
+  public.example_function(uuid)
+FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION
+  public.example_function(uuid)
+TO authenticated;
+```
+
+For service-only functions:
+
+```sql
+REVOKE ALL ON FUNCTION
+  public.example_service_function(uuid)
+FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION
+  public.example_service_function(uuid)
+TO service_role;
+```
+
+These are examples, not instructions to grant every function to these roles.
+
+You must determine the correct function signatures and permissions from the actual implementation.
+
+Also consider:
+
+```sql
+ALTER DEFAULT PRIVILEGES
+FOR ROLE postgres
+IN SCHEMA public
+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+```
+
+Do not assume changing default privileges retroactively secures existing functions.
+
+Mandatory checks:
+
+- Inventory every new RPC.
+- Include overloaded function signatures.
+- Verify PUBLIC, anon, authenticated and service_role privileges.
+- Verify that legacy `record_auth_upload_quota(text, text)` cannot be used by authenticated users to bypass server-side verification.
+- Verify function ownership.
+- Verify that no unintended SECURITY DEFINER function remains publicly executable.
+
+Use `has_function_privilege` and PostgreSQL catalog queries in the verification plan.
+
+Do not use table-level REVOKE as a substitute for function-level permissions.
+
+## ISSUE 2 — QUOTA ROW CREATION AND CONCURRENCY
+
+Problem:
+
+`SELECT ... FOR UPDATE` cannot lock a row that does not exist.
+
+If two quota-verification operations run simultaneously for a user without an existing quota record, the implementation could encounter race conditions.
+
+Required solution:
+
+Create the row before locking it.
+
+Illustrative pattern:
+
+```sql
+INSERT INTO public.user_download_quotas (
+    identifier,
+    upload_hashes
+)
+VALUES (
+    'user:' || p_user_id::text,
+    ARRAY[]::text[]
+)
+ON CONFLICT (identifier) DO NOTHING;
+
+SELECT *
+INTO v_quota
+FROM public.user_download_quotas
+WHERE identifier = 'user:' || p_user_id::text
+FOR UPDATE;
+```
+
+Adapt this example to the actual table definition.
+
+Verify that:
+
+- `identifier` has a UNIQUE constraint.
+- `upload_hashes` has a safe NOT NULL default.
+- Concurrent initial row creation is safe.
+- Duplicate file hashes cannot be credited twice.
+- Quota crediting is idempotent.
+- Different papers belonging to the same user cannot bypass the per-user duplicate restriction.
+- Failed verification never grants quota credit.
+
+IMPORTANT:
+
+Establish one documented lock hierarchy for all relevant operations.
+
+Include:
+
+1. Paper row locks.
+2. Request advisory locks.
+3. Paper request row locks.
+4. Per-user advisory locks.
+5. Quota and cleanup queue row locks.
+
+Do not introduce a new lock order without checking every existing caller.
+
+Create a lock-order table showing which function acquires which locks and in what order.
+
+Test simultaneous requests involving:
+
+- Two different papers belonging to the same user.
+- The same paper being verified twice.
+- Two simultaneous first-time quota operations.
+- Quota verification running alongside cleanup.
+- Quota verification running alongside deletion.
+
+Verify that no deadlocks, duplicate credits or lost updates occur.
+
+## ISSUE 3 — PAPER REQUEST NORMALIZATION AND UNIQUE INDEX COLLISIONS
+
+Problem:
+
+The existing proposed normalization concatenates multiple user-controlled values using `|`.
+
+This is not a robust identity representation because delimiter-containing values can produce collisions.
+
+The proposed `COALESCE(year, -1)` also requires validation that `-1` cannot be a legitimate year.
+
+Required solution:
+
+Use separate normalized columns instead of combining unrelated fields into one delimiter-based identity.
+
+Illustrative design:
+
+```sql
+norm_board text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(exam_board)
+) STORED,
+
+norm_grade text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(grade)
+) STORED,
+
+norm_subject text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(subject)
+) STORED,
+
+norm_exam_type text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(exam_type)
+) STORED,
+
+norm_session text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(session_or_shift)
+) STORED,
+
+norm_set_code text GENERATED ALWAYS AS (
+    public.normalize_paper_request_text(set_code)
+) STORED
+```
+
+The actual implementation must also handle nullable fields safely.
+
+For year normalization, choose one of these approaches:
+
+- Enforce a valid real-world year range and reserve a sentinel outside that range.
+- Or use a separate null-state representation that cannot collide with a legitimate year.
+
+Do not blindly use `-1`.
+
+Create a unique index using the individual normalized columns:
+
+```sql
+CREATE UNIQUE INDEX
+  uq_paper_requests_active_variant
+ON public.paper_requests (
+    norm_board,
+    norm_grade,
+    norm_subject,
+    norm_year,
+    norm_exam_type,
+    norm_session,
+    norm_set_code
+)
+WHERE status IN ('open', 'fulfillment_pending');
+```
+
+This is a conceptual example. Adapt the columns and null handling to the actual schema.
+
+CRITICAL:
+
+The advisory-lock identity and unique-index identity must represent exactly the same logical request.
+
+Use a collision-safe encoding, such as length-prefixed values or a well-defined structured representation, before hashing the advisory-lock identity.
+
+Do not rely on simple string concatenation.
+
+Test:
+
+- NULL year.
+- Empty year where permitted.
+- Different exam types.
+- Different sets.
+- Different sessions.
+- Leading and trailing whitespace.
+- Repeated internal whitespace.
+- Mixed capitalization.
+- Delimiter-containing values.
+- Concurrent duplicate submissions.
+
+## ISSUE 4 — EDGE FUNCTION AUTHENTICATION AND AUTOMATIC EXECUTION
+
+Problem:
+
+Describing an Edge Function does not automatically make it execute periodically.
+
+The cleanup worker needs an actual invocation mechanism.
+
+Required solution:
+
+For `cleanup-orphaned-storage`:
+
+- Configure Supabase Cron or another reliable scheduler.
+- Authenticate scheduled invocations.
+- Ensure the service-role key remains server-side.
+- Make processing idempotent.
+- Add bounded retries and exponential backoff.
+- Handle expired worker leases.
+- Ensure a crashed worker cannot permanently block cleanup.
+- Add operational logging and failure visibility.
+
+For `verify-and-credit-upload`:
+
+- Validate the authenticated user's JWT.
+- Derive the user identity from the verified authentication context.
+- Never trust a client-supplied user ID.
+- Retrieve the actual paper record and verify uploader ownership.
+- Retrieve the actual Storage object.
+- Calculate the hash server-side.
+- Call the service-role-only quota RPC.
+- Never trust a client-provided hash or file metadata as proof of validity.
+
+Illustrative TypeScript authentication pattern:
+
+```typescript
+const authHeader = req.headers.get("Authorization");
+
+if (!authHeader) {
+  return new Response("Unauthorized", {
+    status: 401
+  });
+}
+
+const token = authHeader.replace(/^Bearer\s+/i, "");
+
+const { data: { user }, error } =
+  await supabaseAuth.auth.getUser(token);
+
+if (error || !user) {
+  return new Response("Unauthorized", {
+    status: 401
+  });
+}
+
+const authenticatedUserId = user.id;
+```
+
+Adapt this to the actual Supabase client configuration and ensure the verified user is used for all ownership checks.
+
+Do not accept `p_user_id` from the client as an authorization decision.
+
+Also define file verification properly.
+
+Checking only the `%PDF` header is insufficient to establish that an uploaded document is a valid, usable PDF.
+
+Define a reasonable server-side validation strategy, size limits and malformed-file rejection behavior.
+
+Never claim that signature verification alone guarantees PDF integrity.
+
+## ISSUE 5 — PDF-ONLY QUOTA CREDIT VERSUS IMAGE UPLOADS
+
+Problem:
+
+The existing architecture supports image-based papers as well as PDF documents, but the proposed quota verification depends on PDF signatures.
+
+This creates an unresolved product rule.
+
+Required solution:
+
+Explicitly document the quota eligibility policy.
+
+Do not invent a product decision.
+
+If PDF-only uploads qualify:
+
+- Clearly state that image uploads do not qualify.
+- Explain the behavior in the Upload UI.
+- Prevent users from receiving credit through unsupported file types.
+
+If image uploads also qualify:
+
+- Define a separate server-side verification process.
+- Validate MIME type against actual file content.
+- Apply file size and image-format restrictions.
+- Hash the actual bytes.
+- Prevent duplicate credits.
+
+In either case:
+
+- Do not trust client MIME types.
+- Do not trust client-provided hashes.
+- Do not credit abandoned or uncommitted uploads.
+- Ensure a paper cannot be credited twice.
+
+Preserve the existing bucket's intended visibility and compatibility unless a separately justified security migration is proposed.
+
+If private storage is proposed, explicitly explain the impact on:
+
+- Existing public URLs.
+- Existing paper downloads.
+- Existing image previews.
+- Existing Storage policies.
+- Existing uploaded files.
+
+Do not silently migrate public storage to private storage.
+
+## ISSUE 6 — PRIVATE REVISION ATTACHMENT SECURITY
+
+Problem:
+
+Revision-item JSONB validation does not automatically secure files stored in Supabase Storage.
+
+Required solution:
+
+Document and implement owner-specific Storage access controls.
+
+For `app-files`:
+
+- Validate the authenticated owner on upload.
+- Validate the authenticated owner on download.
+- Validate the authenticated owner on deletion.
+- Prevent users from reading another user's crops.
+- Validate every revision attachment path inside relevant RPCs.
+- Prevent arbitrary external URLs from being treated as trusted private attachments.
+- Define cleanup behavior when a revision item or project is deleted.
+
+Illustrative path validation:
+
+```typescript
+const expectedPrefix = `${user.id}/`;
+
+if (!objectPath.startsWith(expectedPrefix)) {
+  throw new Error("Invalid attachment ownership");
+}
+```
+
+This client-side or service-layer validation is only an additional safeguard.
+
+The authoritative protection must also exist in Storage RLS policies and server-side RPC validation.
+
+For database-side validation, use the authenticated user's identity and the actual Storage object ownership.
+
+Never rely only on frontend checks.
+
+Also preserve guest IndexedDB functionality without accidentally making guest revision attachments public.
+
+## ISSUE 7 — PUBLIC PAPER REQUEST BOARD PRIVACY AND ABUSE PREVENTION
+
+Problem:
+
+A public request RPC must not expose internal database information.
+
+Required solution:
+
+Implement an explicit allowlist of fields returned by:
+
+`get_public_paper_requests`
+
+Permitted fields should be limited to what the public board needs, such as:
+
+- Request ID.
+- Exam board.
+- Grade.
+- Subject.
+- Year.
+- Exam type.
+- Session or shift.
+- Set code.
+- Public request notes.
+- Upvote count.
+- Public status.
+- Creation timestamp.
+
+Never expose:
+
+- `requester_user_id`.
+- Internal idempotency keys.
+- Private moderation notes.
+- Spam reports.
+- Internal cancellation reasons.
+- Administrative information.
+- Private fulfillment metadata.
+
+Do not use `SELECT *` in the public RPC.
+
+Add:
+
+- Authenticated request-creation checks.
+- User suspension checks.
+- Submission rate limits.
+- Maximum text lengths.
+- Input normalization.
+- Upvote abuse protection.
+- Spam-report abuse protection.
+- Appropriate cancellation ownership checks.
+
+Explain how rate limits are enforced and whether they are database-backed, server-backed or both.
+
+Do not pretend frontend throttling is a security control.
+
+---
+
+# PART 3 — ADDITIONAL TECHNICAL IMPROVEMENTS
+
+In addition to the seven mandatory corrections, address these areas.
+
+## A. Trigger execution ordering
+
+PostgreSQL triggers with the same timing and event execute alphabetically by trigger name.
+
+Do not assume trigger creation order determines execution order.
+
+Audit:
+
+- Existing BEFORE INSERT triggers.
+- Existing BEFORE UPDATE triggers.
+- New quota/status triggers.
+- Existing protected-column guard.
+- BEFORE DELETE reopening triggers.
+- AFTER UPDATE moderation triggers.
+
+Where order matters, consolidate logic or use explicit naming and verify actual execution behavior.
+
+Do not accidentally bypass existing HMAC internal mutation protections.
+
+## B. PDF.js production reliability
+
+Ensure:
+
+- `pdfjs-dist` is included in package.json and the lockfile.
+- Worker loading works with the production Vite build.
+- The worker is bundled locally.
+- No unnecessary external CDN dependency is introduced.
+- Only the necessary page is rendered.
+- Canvas and PDF resources are released on unmount.
+- Large PDFs do not cause mobile memory exhaustion.
+- Mobile viewport testing includes approximately 375px width.
+
+## C. Solve Mode recovery
+
+Improve recovery behavior for:
+
+- IndexedDB unavailable.
+- localStorage unavailable.
+- QuotaExceededError.
+- Corrupted stored JSON.
+- Browser restart.
+- Tab closure.
+- Simultaneous edits.
+- Web Locks unavailable.
+- BroadcastChannel unavailable.
+
+Never display a successful save indicator before persistence actually succeeds.
+
+Clearly distinguish:
+
+- Saved locally.
+- Saved to cloud.
+- Saving.
+- Save failed.
+
+## D. Migration safety
+
+Every migration must:
+
+- Be additive wherever possible.
+- Be transactional when appropriate.
+- Use correct dependencies.
+- Preserve existing triggers and policies.
+- Avoid silently dropping columns or constraints.
+- Avoid unsafe assumptions about current database state.
+- Include rollback or recovery guidance.
+- Include post-deployment verification.
+
+Do not continue to a dependent stage when a prerequisite migration fails.
+
+## E. Storage cleanup crash recovery
+
+Test this scenario:
+
+1. Cleanup worker claims an orphaned object.
+2. Storage deletion succeeds.
+3. Worker crashes before recording completion.
+4. The next worker runs.
+5. It encounters the same cleanup record.
+
+The implementation must recover safely without deleting a newly referenced file or permanently blocking future cleanup.
+
+## F. Revision queue validation
+
+Validate both JSONB data and the actual referenced files.
+
+Enforce:
+
+- Maximum 500 items.
+- Maximum 256 KB payload.
+- Maximum 1,000 characters per revision note.
+- Valid JSON types.
+- Unique and stable deduplication keys.
+- Owner-specific project access.
+- Attachment ownership.
+- Safe guest-to-user migration.
+
+---
+
+# PART 4 — TEACHING REQUIREMENT: EXPLAIN THE REASON BEHIND EACH CHANGE
+
+Do not merely list corrections.
+
+For every important modification, follow this teaching structure:
+
+1. **Original problem:** What was technically wrong or incomplete?
+2. **Why it matters:** Explain the actual failure or security scenario.
+3. **Correct principle:** Explain the underlying PostgreSQL, Supabase or TypeScript rule.
+4. **Implementation:** Provide the recommended SQL, TypeScript, policy or architectural pattern.
+5. **Integration:** Explain how it interacts with Studify's existing implementation.
+6. **Verification:** Explain exactly how to prove that the correction works.
+
+Use practical examples.
+
+For example, when explaining `SELECT FOR UPDATE`, explain why locking a nonexistent row does not protect concurrent first-time inserts.
+
+When explaining SECURITY DEFINER, explain why a function can expose its owner's permissions even when the underlying table is inaccessible to the caller.
+
+When explaining advisory locks, explain why their identity must match the unique-index identity.
+
+Teach through the actual Studify architecture rather than providing generic textbook paragraphs.
+
+---
+
+# PART 5 — REQUIRED TESTING AND VERIFICATION
+
+Produce a comprehensive verification matrix.
+
+At minimum include:
+
+### Database security
+
+- Unauthorized RPC execution.
+- PUBLIC EXECUTE privilege checks.
+- Anon versus authenticated access.
+- Service-role-only RPCs.
+- Existing RLS regression checks.
+- Existing HMAC protected-column guard regression.
+- Direct INSERT publication-status forgery.
+- Direct UPDATE protected-column forgery.
+
+### Quota
+
+- Concurrent first-time quota creation.
+- Duplicate hash rejection.
+- Repeated verification.
+- Invalid PDF rejection.
+- Image-upload policy.
+- Failed Storage retrieval.
+- Abandoned upload.
+- Two simultaneous papers from the same uploader.
+
+### Paper requests
+
+- Duplicate request creation.
+- NULL year normalization.
+- Different exam variants.
+- Concurrent submissions.
+- Cancellation ownership.
+- Upvote uniqueness.
+- Spam-report uniqueness.
+- Public field exposure.
+
+### Storage
+
+- Cross-user attachment access.
+- Cross-user deletion.
+- Cleanup worker crash recovery.
+- Active upload protection.
+- Concurrent publication and cleanup.
+- Existing download URL compatibility.
+
+### Frontend
+
+- Guest mode.
+- Authenticated mode.
+- IndexedDB unavailable.
+- Mobile PDF viewing.
+- Timer restoration.
+- Multi-tab conflict resolution.
+- Dark and light theme.
+- Existing PYQ upload, edit, delete, download and moderation regression.
+
+For concurrency testing, provide executable SQL or TypeScript test examples where practical.
+
+Clearly distinguish:
+
+- Tests executable in a normal SQL transaction.
+- Tests requiring separate concurrent database sessions.
+- Tests requiring authenticated users.
+- Tests requiring actual Edge Function deployment.
+- Tests requiring real Storage operations.
+
+Do not claim that a single sequential SQL test proves concurrency safety.
+
+---
+
+# PART 6 — STRICT PRESERVATION RULES
+
+These rules are mandatory.
+
+1. Preserve all five approved feature groups:
+   - Split-Screen Solve Mode.
+   - Manual Digital OMR.
+   - Question Snipper and Unified Revision Queue.
+   - Community Paper Request Board.
+   - Paper Comparison.
+
+2. Preserve the four implementation stages and their dependency logic unless a technical dependency requires a justified adjustment.
+
+3. Preserve existing typography, Navbar, CSS variables, buttons and Studify visual identity.
+
+4. Preserve existing `community_pyqs` security mechanisms.
+
+5. Preserve the existing upload, download, edit, delete, rating and moderation functionality.
+
+6. Do not introduce AI features, AI APIs, AI-generated questions, automatic answer keys or automatic grading.
+
+7. Do not remove approved functionality simply to make implementation easier.
+
+8. Do not replace working existing functions with entirely new implementations unless necessary.
+
+9. Do not create unnecessary migrations or duplicate database structures.
+
+10. Do not invent existing columns, indexes, policies, RPCs or file paths.
+
+11. Do not change existing production Storage visibility without explicitly documenting the reason, migration and consequences.
+
+12. Do not silently weaken security to make an implementation pass.
+
+---
+
+# PART 7 — HOW TO HANDLE UNCERTAINTY
+
+If a proposed correction depends on an unverified schema detail:
+
+- Mark it as an assumption.
+- Explain why it matters.
+- Specify the exact SQL query or schema inspection needed.
+- Provide the conditional implementation for each possible outcome.
+
+If two technical approaches are possible:
+
+- Explain both.
+- Compare their trade-offs.
+- Select one recommendation.
+- Explain why it fits the existing Studify architecture.
+
+If a proposed solution conflicts with an existing trigger, RLS policy or migration:
+
+- Identify the conflict.
+- Explain the interaction.
+- Propose a compatible solution.
+- Preserve the original protection.
+
+Never claim that a change is verified merely because it looks correct in a written plan.
+
+Do not invent test results.
+
+---
+
+# PART 8 — REQUIRED FINAL OUTPUT
+
+Produce a complete revised version of the original implementation plan.
+
+Do not return just a list of suggestions.
+
+The final revised document must contain:
+
+1. Project overview and approved feature scope.
+2. Verified existing schema and explicit assumptions.
+3. User experience and design decisions.
+4. Updated technical architecture.
+5. Database schema and all three corrected migrations.
+6. Complete SECURITY DEFINER permission matrix.
+7. Canonical lock hierarchy.
+8. Corrected request uniqueness strategy.
+9. Corrected quota verification architecture.
+10. Corrected Storage ownership and cleanup strategy.
+11. Corrected Edge Function architecture and scheduling.
+12. Updated affected files and dependencies.
+13. Updated implementation stages.
+14. Detailed SQL and TypeScript implementation patterns.
+15. Complete security and regression testing matrix.
+16. Failure recovery and rollback procedures.
+17. Remaining decisions that require owner confirmation.
+18. Final deployment checklist.
+
+Keep all original useful technical details.
+
+Remove contradictions and outdated implementation instructions.
+
+Do not make the revised document shorter by deleting important technical safeguards.
+
+---
+
+# PART 9 — FINAL SELF-REVIEW BEFORE SUBMITTING
+
+Before presenting the revised plan, act as an independent technical reviewer.
+
+Ask yourself:
+
+- Can an unauthenticated user execute a privileged RPC?
+- Can an ordinary user approve their own paper?
+- Can a user credit the same upload multiple times?
+- Can two concurrent requests bypass uniqueness?
+- Can an orphan cleanup delete a file that is being published?
+- Can a user access another user's private revision attachments?
+- Can the public board reveal private user information?
+- Can a crashed worker permanently block cleanup?
+- Can a new migration break an existing trigger?
+- Can the implementation accidentally change existing Storage behavior?
+- Can the frontend display a save success when the data was not persisted?
+- Are all new database objects and functions correctly permissioned?
+- Can every new feature be implemented without breaking existing PYQ functionality?
+
+If any answer reveals a weakness, correct the plan before submitting it.
+
+## FINAL INSTRUCTION
+
+Your objective is not to produce the longest possible plan.
+
+Your objective is to produce the safest, most internally consistent, technically implementable plan for Studify.
+
+Be strict, explain your reasoning, provide actual implementation patterns, and challenge your own assumptions.
+
+Do not ask the user to revise the same plan repeatedly because of preventable omissions.
+
+Deliver ONE complete, internally consistent revised master implementation plan that is ready for a final technical audit before coding begins.
+
+**Do not implement code in the project during this task. Revise the implementation plan only.**

@@ -64,7 +64,7 @@ export const DownloadLimitModal: React.FC<DownloadLimitModalProps> = ({
             You've used your 10 free downloads. Upload 2 PDFs to unlock your next 10 downloads!
           </h3>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Studify is a student-powered community. To keep past papers accessible for everyone, upload 2 unique past question papers or solutions from your school or college.
+            Studify is a student-powered community. Upload 2 unique, readable PDF question papers to unlock your next 10 downloads. Photograph uploads earn 0 download unlock credits.
           </p>
         </div>
 

@@ -209,7 +209,7 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
           onClick={() => setIsBottomSheetOpen(true)}
           className="px-4 py-2.5 btn-charcoal text-xs sm:text-sm font-semibold rounded-xl flex items-center gap-2 cursor-pointer shadow-xs shrink-0 whitespace-nowrap self-start sm:self-auto"
         >
-          <MessageSquarePlus className="w-4 h-4 text-[var(--color-orange)] shrink-0" />
+          <MessageSquarePlus className="w-4 h-4 shrink-0" />
           <span>
             {summary.userRating ? `Edit Your Review (${summary.userRating}★)` : 'Rate & Review Studify'}
           </span>
@@ -345,17 +345,11 @@ export const AppPerformanceFeedbackSection: React.FC = () => {
 
           {filteredReviews.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {filteredReviews.map((item, idx) => {
+              {filteredReviews.map((item) => {
                 const isOwnReview = item.visitorId === currentVisitorId;
                 const isReplyingHere = replyingToId === item.id;
                 const hasReply = Boolean(item.replyText && item.replyText.trim().length > 0);
-                const avatarTints = [
-                  'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border-[var(--color-blue)]/20',
-                  'bg-[var(--accent-teal-bg)] text-[var(--color-teal)] border-[var(--color-teal)]/20',
-                  'bg-[var(--accent-indigo-bg)] text-[var(--color-indigo)] border-[var(--color-indigo)]/20',
-                  'bg-[var(--accent-pink-bg)] text-[var(--color-pink)] border-[var(--color-pink)]/20',
-                ];
-                const avatarTone = avatarTints[idx % avatarTints.length];
+                const avatarTone = 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border-[var(--color-blue)]/20';
 
                 return (
                   <article

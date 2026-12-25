@@ -80,7 +80,21 @@ export const AuthModal: React.FC = () => {
         </button>
 
         {/* AuthCard with Supabase Auth */}
-        <AuthCard initialMode={authModalMode} isModal={true} onSuccess={closeAuthModal} />
+        <AuthCard
+          initialMode={authModalMode}
+          isModal={true}
+          onSuccess={closeAuthModal}
+          onForgotPassword={(prefilledEmail) => {
+            closeAuthModal();
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('studify:open-forgot-password', {
+                  detail: { email: prefilledEmail },
+                })
+              );
+            }
+          }}
+        />
       </div>
     </div>
   );

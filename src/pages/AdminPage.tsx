@@ -13,6 +13,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldAlert,
+  MessageSquare,
 } from 'lucide-react';
 import { Paper } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -20,8 +21,12 @@ import { storageService } from '../services/storage';
 import { communityPyqService } from '../services/communityPyqService';
 import { clearStudifyContentCaches } from '../services/localCacheReset';
 import { supabaseDb, DbReport, DbModerationLog } from '../services/supabaseDb';
+import { paperRequestService } from '../services/paperRequestService';
+import { PaperRequestSpamReport } from '../types/requests';
 import { supabase } from '../supabaseClient.js';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { supportService } from '../services/supportService';
+import { AdminTeamInbox } from '../components/support/AdminTeamInbox';
 
 interface AdminPageProps {
   papers: Paper[];
@@ -39,8 +44,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onRedirectToLogin,
 }) => {
   const { currentUser, isOwner } = useAuth();
-  const [activeTab, setActiveTab] = useState<'reports' | 'submissions' | 'removed' | 'logs'>('reports');
+  const [activeTab, setActiveTab] = useState<'reports' | 'submissions' | 'removed' | 'request-spam' | 'team-messages' | 'logs'>('reports');
   const [submissionFilter, setSubmissionFilter] = useState<'pending' | 'all'>('pending');
+  const [openSupportCount, setOpenSupportCount] = useState<number>(0);
 
   // Full moderation catalog (pending, rejected, active, removed)
   const [moderationPapers, setModerationPapers] = useState<Paper[]>(papers);
@@ -55,6 +61,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [reports, setReports] = useState<DbReport[]>([]);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
   const [reportFilter, setReportFilter] = useState<'pending' | 'all'>('pending');
+
+  // Paper Request Spam Reports state
+  const [requestSpamReports, setRequestSpamReports] = useState<PaperRequestSpamReport[]>([]);
+  const [isLoadingSpamReports, setIsLoadingSpamReports] = useState(false);
+  const [resolvingSpamId, setResolvingSpamId] = useState<string | null>(null);
 
   // Audit logs state
   const [auditLogs, setAuditLogs] = useState<DbModerationLog[]>([]);
@@ -148,9 +159,49 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  const loadSpamReports = async () => {
+    setIsLoadingSpamReports(true);
+    try {
+      const res = await paperRequestService.adminListSpamReports();
+      if (res.error) {
+        showError(res.error.message);
+      } else {
+        setRequestSpamReports(res.reports);
+      }
+    } finally {
+      setIsLoadingSpamReports(false);
+    }
+  };
+
+  const handleResolveSpamReport = async (
+    report: PaperRequestSpamReport,
+    action: 'dismiss' | 'remove_request'
+  ) => {
+    if (resolvingSpamId) return;
+    setResolvingSpamId(report.reportId);
+    setActionErrorMsg(null);
+    const note =
+      action === 'remove_request'
+        ? `Removed request (${report.reason})`
+        : `Dismissed spam report (${report.reason})`;
+    const res = await paperRequestService.adminResolveSpamReport(report.reportId, action, note);
+    setResolvingSpamId(null);
+    if (res.error || !res.resolved) {
+      showError(res.error?.message || 'Could not resolve spam report.');
+      return;
+    }
+    setRequestSpamReports((prev) => prev.filter((r) => r.reportId !== report.reportId));
+    showToast(action === 'remove_request' ? 'Paper request removed and report resolved.' : 'Spam report dismissed.');
+  };
+
   useEffect(() => {
     loadReports();
     loadModerationPapers();
+    loadSpamReports();
+    supportService
+      .listAllThreadsForTeam()
+      .then((list) => setOpenSupportCount(list.filter((t) => t.status !== 'resolved').length))
+      .catch(() => {});
   }, []);
 
   const showToast = (msg: string) => {
@@ -497,6 +548,35 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Removed / Unpublished ({removedPapers.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('request-spam');
+              loadSpamReports();
+            }}
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'request-spam'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Request Spam ({requestSpamReports.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('team-messages');
+            }}
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'team-messages'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Team Messages ({openSupportCount})</span>
           </button>
           <button
             type="button"
@@ -977,6 +1057,92 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
       )}
 
+      {/* TAB 2C: PAPER REQUEST SPAM MODERATION */}
+      {activeTab === 'request-spam' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Community Paper Request Spam Queue
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Review flagged paper requests and dismiss false positives or cancel/remove abusive requests.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadSpamReports}
+              disabled={isLoadingSpamReports}
+              className="p-1.5 px-2.5 text-xs btn-outline rounded-lg flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingSpamReports ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {requestSpamReports.length > 0 ? (
+            <div className="space-y-3">
+              {requestSpamReports.map((rep) => (
+                <div
+                  key={rep.reportId}
+                  className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                      <span className="font-semibold text-[var(--color-red)] uppercase">
+                        {rep.reason.replace(/_/g, ' ')}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{rep.requestBoard}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{rep.requestGrade}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        {new Date(rep.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      {rep.requestSubject} ({rep.requestStatus})
+                    </h3>
+
+                    {rep.details && (
+                      <p className="text-xs text-[var(--text-secondary)] bg-[var(--surface-elevated)] p-2.5 rounded-lg border border-[var(--border-divider)]">
+                        {rep.details}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap sm:flex-col gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={resolvingSpamId === rep.reportId}
+                      onClick={() => handleResolveSpamReport(rep, 'remove_request')}
+                      className="px-3 py-1.5 text-xs font-semibold btn-danger rounded-lg flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Remove Request</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={resolvingSpamId === rep.reportId}
+                      onClick={() => handleResolveSpamReport(rep, 'dismiss')}
+                      className="px-3 py-1.5 text-xs font-medium btn-outline rounded-lg cursor-pointer disabled:opacity-50"
+                    >
+                      Dismiss Report
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-12 text-center text-xs text-[var(--text-secondary)] border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] p-6">
+              No pending paper request spam reports.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* TAB 3: AUDIT TRAIL & LOGS */}
       {activeTab === 'logs' && (
         <div className="space-y-4">
@@ -1049,6 +1215,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB: PRIVATE TEAM SUPPORT MESSAGES */}
+      {activeTab === 'team-messages' && (
+        <AdminTeamInbox
+          onOpenCountChange={setOpenSupportCount}
+          onNotify={showToast}
+        />
       )}
 
       {/* Reject Modal */}

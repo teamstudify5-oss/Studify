@@ -1,15 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  ZoomIn,
-  ZoomOut,
   Download,
   BookOpen,
-  FileText,
   ChevronLeft,
   ChevronRight,
   Layers,
   AlertCircle,
   RefreshCw,
+  Scissors,
 } from 'lucide-react';
 import { Paper } from '../types';
 import {
@@ -17,11 +15,20 @@ import {
   parseStorageBucketAndPath,
   supabaseStorage,
 } from '../services/supabaseStorage';
+import { PdfCanvasViewer } from './PdfCanvasViewer';
+
+export interface ActiveSnipSurface {
+  element: HTMLCanvasElement | HTMLImageElement;
+  pageNumber: number;
+}
 
 interface PaperViewerProps {
   paper: Paper;
   onDownload: () => void;
   isDownloading?: boolean;
+  onRequestSnip?: (surface: ActiveSnipSurface) => void;
+  onPageNumberChange?: (page: number) => void;
+  compact?: boolean;
 }
 
 async function resolvePreviewBlobUrl(rawTarget: string): Promise<{ url: string; isObjectUrl: boolean }> {
@@ -53,14 +60,19 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
   paper,
   onDownload,
   isDownloading = false,
+  onRequestSnip,
+  onPageNumberChange,
+  compact = false,
 }) => {
-  const [zoomLevel, setZoomLevel] = useState<number>(100);
-  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [resolvedImageUrls, setResolvedImageUrls] = useState<string[]>([]);
   const [loadingPreview, setLoadingPreview] = useState<boolean>(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [currentImagePageIndex, setCurrentImagePageIndex] = useState<number>(0);
+  const [currentPdfPage, setCurrentPdfPage] = useState<number>(1);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
+
+  const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activeImgRef = useRef<HTMLImageElement | null>(null);
 
   const rawImageTargets: string[] =
     paper.imagePaths && paper.imagePaths.length > 0
@@ -79,23 +91,11 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
   const primaryPdfTarget = !isImagePaper ? paper.filePath || paper.fileUrl || null : null;
   const serializedImagesKey = rawImageTargets.join('|');
 
-  const supportsInlinePdfIframe = useMemo(() => {
-    if (typeof navigator === 'undefined') return true;
-    if ((navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false) {
-      return false;
-    }
-    const ua = navigator.userAgent || '';
-    if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) {
-      return false;
-    }
-    if (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) {
-      return false;
-    }
-    return true;
-  }, []);
-
   useEffect(() => {
     setCurrentImagePageIndex(0);
+    setCurrentPdfPage(1);
+    activeCanvasRef.current = null;
+    activeImgRef.current = null;
   }, [paper.id]);
 
   useEffect(() => {
@@ -117,7 +117,6 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
           );
           if (active) {
             setResolvedImageUrls(settled);
-            setPreviewPdfUrl(null);
             setLoadingPreview(false);
           } else {
             createdObjectUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -133,41 +132,11 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
         return;
       }
 
-      if (primaryPdfTarget) {
-        if (!supportsInlinePdfIframe) {
-          setPreviewPdfUrl(null);
-          setResolvedImageUrls([]);
-          setLoadingPreview(false);
-          return;
-        }
-        setLoadingPreview(true);
-        try {
-          const res = await resolvePreviewBlobUrl(primaryPdfTarget);
-          if (res.isObjectUrl) createdObjectUrls.push(res.url);
-          if (active) {
-            setPreviewPdfUrl(res.url);
-            setResolvedImageUrls([]);
-            setLoadingPreview(false);
-          } else {
-            createdObjectUrls.forEach((u) => URL.revokeObjectURL(u));
-          }
-        } catch (err: any) {
-          createdObjectUrls.forEach((u) => URL.revokeObjectURL(u));
-          if (active) {
-            setPreviewPdfUrl(null);
-            setPreviewError(err?.message || 'Unable to load embedded PDF preview.');
-            setLoadingPreview(false);
-          }
-        }
-        return;
-      }
-
-      setPreviewPdfUrl(null);
       setResolvedImageUrls([]);
       setLoadingPreview(false);
     };
 
-    loadPreview();
+    void loadPreview();
 
     return () => {
       active = false;
@@ -179,15 +148,41 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
         }
       });
     };
-  }, [paper.id, isImagePaper, primaryPdfTarget, serializedImagesKey, reloadNonce, supportsInlinePdfIframe]);
-
-  const handleZoom = (delta: number) => {
-    setZoomLevel((prev) => Math.min(140, Math.max(75, prev + delta)));
-  };
+  }, [paper.id, isImagePaper, serializedImagesKey, reloadNonce]);
 
   const handleRetryPreview = useCallback(() => {
     setReloadNonce((n) => n + 1);
   }, []);
+
+  const handlePdfCanvasRendered = useCallback((canvas: HTMLCanvasElement, pageNum: number) => {
+    activeCanvasRef.current = canvas;
+    setCurrentPdfPage(pageNum);
+  }, []);
+
+  const handlePdfPageChange = useCallback(
+    (page: number) => {
+      setCurrentPdfPage(page);
+      onPageNumberChange?.(page);
+    },
+    [onPageNumberChange]
+  );
+
+  const handleTriggerSnip = () => {
+    if (!onRequestSnip) return;
+    if (isImagePaper && activeImgRef.current) {
+      onRequestSnip({
+        element: activeImgRef.current,
+        pageNumber: currentImagePageIndex + 1,
+      });
+      return;
+    }
+    if (!isImagePaper && activeCanvasRef.current && activeCanvasRef.current.width > 0) {
+      onRequestSnip({
+        element: activeCanvasRef.current,
+        pageNumber: currentPdfPage,
+      });
+    }
+  };
 
   const sections = paper.sections || [];
   const hasStructuredTextQuestions =
@@ -197,18 +192,16 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
   const currentImageUrl =
     resolvedImageUrls.length > 0 ? resolvedImageUrls[currentImagePageIndex] || resolvedImageUrls[0] : null;
 
+  const canSnipCurrentView =
+    Boolean(onRequestSnip) &&
+    !hasStructuredTextQuestions &&
+    ((isImagePaper && Boolean(currentImageUrl) && !loadingPreview && !previewError) ||
+      (!isImagePaper && Boolean(primaryPdfTarget)));
+
   const hasMarks = typeof paper.totalMarks === 'number' && paper.totalMarks > 0;
   const hasDuration = typeof paper.timeAllowedMinutes === 'number' && paper.timeAllowedMinutes > 0;
 
-  const downloadLabel = isDownloading
-    ? 'Preparing Download...'
-    : isImagePaper
-    ? rawImageTargets.length > 1
-      ? 'Download All (.zip)'
-      : 'Download Photo'
-    : 'Download PDF';
-
-  const footerDownloadLabel = isDownloading
+  const fallbackDownloadLabel = isDownloading
     ? 'Preparing Download...'
     : isImagePaper
     ? rawImageTargets.length > 1
@@ -219,70 +212,42 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
   return (
     <div className="border border-[var(--border-divider)] rounded-2xl bg-[var(--surface-main)] overflow-hidden shadow-[var(--shadow-card)]">
       {/* Top Toolbar */}
-      <div className="border-b border-[var(--border-divider)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs bg-[var(--surface-elevated)]">
-        <div className="text-[var(--text-primary)] truncate font-mono text-[11px] flex items-center gap-2">
+      <div className="border-b border-[var(--border-divider)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-[var(--surface-elevated)]">
+        <div className="text-[var(--text-primary)] truncate font-mono text-[11px] flex items-center gap-2 min-w-0">
           {isImagePaper ? (
-            <Layers className="w-3.5 h-3.5 text-[var(--color-teal)]" />
+            <Layers className="w-3.5 h-3.5 text-[var(--color-blue)] shrink-0" />
           ) : (
-            <BookOpen className="w-3.5 h-3.5 text-[var(--color-blue)]" />
+            <BookOpen className="w-3.5 h-3.5 text-[var(--color-blue)] shrink-0" />
           )}
-          <span>{paper.fileName || `${paper.subject}_${paper.year}`}</span>
+          <span className="truncate">{paper.fileName || `${paper.subject}_${paper.year}`}</span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
           {isImagePaper && rawImageTargets.length > 1 && (
-            <span className="px-2 py-0.5 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-divider)] text-[var(--text-secondary)] font-bold text-[10px]">
+            <span className="font-mono text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
               Page {currentImagePageIndex + 1} of {rawImageTargets.length}
             </span>
           )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
+          {canSnipCurrentView && (
             <button
               type="button"
-              onClick={() => handleZoom(-10)}
-              disabled={zoomLevel <= 75}
-              className="btn-outline px-2.5 py-1 rounded-lg disabled:opacity-30 cursor-pointer"
-              title="Zoom out"
+              onClick={handleTriggerSnip}
+              className="btn-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              title="Crop a question from this page into your Revision Queue"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
+              <Scissors className="w-3.5 h-3.5 text-[var(--color-blue)]" />
+              <span>Snip Question</span>
             </button>
-            <span className="px-1.5 font-mono text-[11px] text-[var(--text-primary)] font-bold select-none">
-              {zoomLevel}%
-            </span>
-            <button
-              type="button"
-              onClick={() => handleZoom(10)}
-              disabled={zoomLevel >= 140}
-              className="btn-outline px-2.5 py-1 rounded-lg disabled:opacity-30 cursor-pointer"
-              title="Zoom in"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={onDownload}
-            disabled={isDownloading}
-            className="btn-success px-3.5 py-1.5 font-semibold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{downloadLabel}</span>
-          </button>
+          )}
         </div>
       </div>
 
       {/* Reading Canvas */}
-      <div className="p-4 sm:p-6 overflow-x-auto flex justify-center bg-[var(--surface-secondary)] min-h-[480px]">
-        <div
-          style={{ width: `${zoomLevel}%`, maxWidth: '860px' }}
-          className="space-y-6 transition-all duration-150"
-        >
+      <div className={`${compact ? 'p-2.5 sm:p-4' : 'p-4 sm:p-6'} overflow-x-auto flex justify-center bg-[var(--surface-secondary)] min-h-[420px]`}>
+        <div className="w-full max-w-[860px] space-y-5">
           {hasStructuredTextQuestions ? (
             <div className="space-y-4">
               <div className="border border-[var(--border-divider)] rounded-xl p-5 bg-[var(--surface-main)] text-center space-y-2 shadow-[var(--shadow-card)]">
-                <div className="text-[11px] font-mono text-[var(--color-blue)] uppercase tracking-wider font-semibold">
-                  Authentic Examination Paper
-                </div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   {paper.examBoard} — {paper.grade}
                 </h2>
@@ -350,7 +315,11 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] text-xs shadow-[var(--shadow-card)]">
                   <button
                     type="button"
-                    onClick={() => setCurrentImagePageIndex((prev) => Math.max(0, prev - 1))}
+                    onClick={() => {
+                      const next = Math.max(0, currentImagePageIndex - 1);
+                      setCurrentImagePageIndex(next);
+                      onPageNumberChange?.(next + 1);
+                    }}
                     disabled={currentImagePageIndex === 0}
                     className="btn-outline px-3 py-1.5 rounded-lg disabled:opacity-30 flex items-center gap-1 cursor-pointer font-medium"
                   >
@@ -358,12 +327,15 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                     <span>Previous Page</span>
                   </button>
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-[280px] sm:max-w-md py-1">
+                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-[220px] sm:max-w-md py-1">
                     {rawImageTargets.map((_, idx) => (
                       <button
                         key={idx}
                         type="button"
-                        onClick={() => setCurrentImagePageIndex(idx)}
+                        onClick={() => {
+                          setCurrentImagePageIndex(idx);
+                          onPageNumberChange?.(idx + 1);
+                        }}
                         className={`w-7 h-7 rounded-lg font-mono text-xs font-semibold shrink-0 cursor-pointer ${
                           currentImagePageIndex === idx
                             ? 'btn-primary'
@@ -377,9 +349,11 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setCurrentImagePageIndex((prev) => Math.min(rawImageTargets.length - 1, prev + 1))
-                    }
+                    onClick={() => {
+                      const next = Math.min(rawImageTargets.length - 1, currentImagePageIndex + 1);
+                      setCurrentImagePageIndex(next);
+                      onPageNumberChange?.(next + 1);
+                    }}
                     disabled={currentImagePageIndex === rawImageTargets.length - 1}
                     className="btn-outline px-3 py-1.5 rounded-lg disabled:opacity-30 flex items-center gap-1 cursor-pointer font-medium"
                   >
@@ -410,7 +384,9 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                   </div>
                 ) : currentImageUrl ? (
                   <img
+                    ref={activeImgRef}
                     src={currentImageUrl}
+                    crossOrigin="anonymous"
                     alt={`${paper.title} - Page ${currentImagePageIndex + 1}`}
                     className="w-full h-auto rounded-xl object-contain max-h-[85vh] shadow-sm select-none"
                   />
@@ -427,7 +403,10 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => setCurrentImagePageIndex(idx)}
+                      onClick={() => {
+                        setCurrentImagePageIndex(idx);
+                        onPageNumberChange?.(idx + 1);
+                      }}
                       className={`relative rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
                         currentImagePageIndex === idx
                           ? 'border-[var(--accent-blue)] ring-2 ring-[var(--accent-blue)]/30 scale-105'
@@ -446,100 +425,29 @@ export const PaperViewer: React.FC<PaperViewerProps> = ({
                   ))}
                 </div>
               )}
-
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={onDownload}
-                  disabled={isDownloading}
-                  className="btn-success px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{footerDownloadLabel}</span>
-                </button>
-              </div>
             </div>
+          ) : primaryPdfTarget ? (
+            <PdfCanvasViewer
+              pdfSource={primaryPdfTarget}
+              title={paper.title}
+              pageNumber={currentPdfPage}
+              onPageChange={handlePdfPageChange}
+              onCanvasRendered={handlePdfCanvasRendered}
+              onDownloadFallback={onDownload}
+              isDownloading={isDownloading}
+              compact={compact}
+            />
           ) : (
-            <div className="space-y-4">
-              {loadingPreview ? (
-                <div className="py-16 text-center text-xs text-[var(--text-secondary)] border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] p-8 space-y-3 shadow-[var(--shadow-card)]">
-                  <div className="w-5 h-5 border-2 border-[var(--text-secondary)] border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p>Loading embedded PDF preview...</p>
-                </div>
-              ) : primaryPdfTarget && !supportsInlinePdfIframe ? (
-                <div className="py-16 px-6 text-center border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] space-y-4 shadow-[var(--shadow-card)]">
-                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-blue-bg)] text-[var(--color-blue)] flex items-center justify-center mx-auto">
-                    <FileText className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1 max-w-md mx-auto">
-                    <p className="text-sm font-semibold text-[var(--text-primary)] break-all">
-                      {paper.fileName || paper.title}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {paper.fileSizeBytes
-                        ? `${(paper.fileSizeBytes / (1024 * 1024) >= 1 ? `${(paper.fileSizeBytes / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(paper.fileSizeBytes / 1024))} KB`)} · `
-                        : ''}
-                      Tap below to download this question paper directly to your device.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={onDownload}
-                      disabled={isDownloading}
-                      className="btn-primary px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-60"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>{isDownloading ? 'Preparing Download...' : 'Download'}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : previewPdfUrl ? (
-                <div className="space-y-3">
-                  <div className="border border-[var(--border-divider)] rounded-xl overflow-hidden bg-[var(--surface-main)] shadow-[var(--shadow-card)]">
-                    <iframe
-                      src={`${previewPdfUrl}#toolbar=0`}
-                      title={paper.fileName || paper.title}
-                      className="w-full h-[620px] rounded-lg bg-white"
-                    />
-                  </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={onDownload}
-                      disabled={isDownloading}
-                      className="btn-success px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{footerDownloadLabel}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-12 text-center text-xs text-[var(--text-secondary)] border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] p-8 space-y-3 shadow-[var(--shadow-card)]">
-                  <p>{previewError || `Document: ${paper.fileName}`}</p>
-                  <div className="flex items-center justify-center gap-2">
-                    {previewError && (
-                      <button
-                        type="button"
-                        onClick={handleRetryPreview}
-                        className="btn-outline px-3.5 py-2 text-xs font-medium rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Retry Preview</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={onDownload}
-                      disabled={isDownloading}
-                      className="btn-success px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60"
-                    >
-                      {footerDownloadLabel}
-                    </button>
-                  </div>
-                </div>
-              )}
+            <div className="py-12 text-center text-xs text-[var(--text-secondary)] border border-[var(--border-divider)] rounded-xl bg-[var(--surface-main)] p-8 space-y-3 shadow-[var(--shadow-card)]">
+              <p>{previewError || `Document: ${paper.fileName}`}</p>
+              <button
+                type="button"
+                onClick={onDownload}
+                disabled={isDownloading}
+                className="btn-primary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              >
+                {fallbackDownloadLabel}
+              </button>
             </div>
           )}
         </div>

@@ -7,6 +7,9 @@ import {
   ProjectNoteAttachment,
   ProjectNoteAttachmentPage,
   ProjectResource,
+  RevisionItem,
+  RevisionItemSourceType,
+  RevisionItemStatus,
 } from '../types/workspace';
 import { supabaseDb } from './supabaseDb';
 import { APP_BUCKET, supabaseStorage } from './supabaseStorage';
@@ -71,6 +74,18 @@ export interface WorkspaceDbAdapter {
     contentType: string;
   }) => Promise<{ path: string | null; bucket: string; error: Error | null }>;
   deleteNotePageFile?: (path: string, bucket?: string) => Promise<boolean>;
+  upsertProjectRevisionItem?: typeof supabaseDb.upsertProjectRevisionItem;
+  updateProjectRevisionItemStatus?: typeof supabaseDb.updateProjectRevisionItemStatus;
+  deleteProjectRevisionItem?: typeof supabaseDb.deleteProjectRevisionItem;
+  mergeProjectRevisionItems?: typeof supabaseDb.mergeProjectRevisionItems;
+  uploadSnippetFile?: (params: {
+    userId: string;
+    projectId: string;
+    file: Blob;
+    fileName: string;
+    contentType: string;
+  }) => Promise<{ path: string | null; bucket: string; error: Error | null }>;
+  deleteSnippetFile?: (path: string, bucket?: string) => Promise<boolean>;
 }
 
 const defaultNoteStorageHelpers = {
@@ -95,12 +110,36 @@ const defaultNoteStorageHelpers = {
   },
   deleteNotePageFile: (path: string, bucket: string = APP_BUCKET) =>
     supabaseStorage.deleteAppFile(path, bucket),
+  uploadSnippetFile: async (params: {
+    userId: string;
+    projectId: string;
+    file: Blob;
+    fileName: string;
+    contentType: string;
+  }) => {
+    const res = await supabaseStorage.uploadAppFile({
+      userId: params.userId,
+      featureName: 'snippets',
+      itemId: params.projectId,
+      file: params.file,
+      fileName: params.fileName,
+      contentType: params.contentType,
+    });
+    return { path: res.path, bucket: APP_BUCKET, error: res.error };
+  },
+  deleteSnippetFile: (path: string, bucket: string = APP_BUCKET) =>
+    supabaseStorage.deleteAppFile(path, bucket),
 };
 
 export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
   const getCurrentUserId = db.getCurrentUserId || defaultNoteStorageHelpers.getCurrentUserId;
   const uploadNotePageFile = db.uploadNotePageFile || defaultNoteStorageHelpers.uploadNotePageFile;
   const deleteNotePageFile = db.deleteNotePageFile || defaultNoteStorageHelpers.deleteNotePageFile;
+  const uploadSnippetFile = db.uploadSnippetFile || defaultNoteStorageHelpers.uploadSnippetFile;
+  const deleteSnippetFile = db.deleteSnippetFile || defaultNoteStorageHelpers.deleteSnippetFile;
+  const upsertRevisionRpc = db.upsertProjectRevisionItem || ((pid: string, item: Partial<RevisionItem>) => supabaseDb.upsertProjectRevisionItem(pid, item));
+  const updateRevisionStatusRpc = db.updateProjectRevisionItemStatus || ((pid: string, iid: string, s: RevisionItemStatus) => supabaseDb.updateProjectRevisionItemStatus(pid, iid, s));
+  const deleteRevisionRpc = db.deleteProjectRevisionItem || ((pid: string, iid: string) => supabaseDb.deleteProjectRevisionItem(pid, iid));
   let storageScope: WorkspaceStorageScope = 'user';
 
   const getKeys = (scope: WorkspaceStorageScope = storageScope) =>
@@ -246,8 +285,43 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
             uploadedAttachments.push({ ...att, pages: nextPages });
           }
           projectToCreate = {
-            ...proj,
+            ...projectToCreate,
             noteAttachments: uploadedAttachments,
+          };
+        }
+
+        if (currentUid && Array.isArray(proj.revisionItems) && proj.revisionItems.length > 0) {
+          const uploadedRevisions: RevisionItem[] = [];
+          for (const rev of proj.revisionItems) {
+            if (rev.localBlobKey && !rev.attachmentPath) {
+              const localBlob = await noteAttachmentStore.getLocalBlob(rev.localBlobKey);
+              if (localBlob) {
+                const ext = localBlob.type === 'image/png' ? 'png' : 'jpg';
+                const uploadRes = await uploadSnippetFile({
+                  userId: currentUid,
+                  projectId: proj.id,
+                  file: localBlob,
+                  fileName: `snippet_${rev.id}.${ext}`,
+                  contentType: localBlob.type || 'image/jpeg',
+                });
+                if (uploadRes.path && !uploadRes.error) {
+                  migratedLocalKeys.push(rev.localBlobKey);
+                  uploadedRevisions.push({
+                    ...rev,
+                    attachmentBucket: 'app-files',
+                    attachmentPath: uploadRes.path,
+                    localBlobKey: null,
+                  });
+                  continue;
+                }
+              }
+            }
+            const { localBlobKey: _dropKey, ...rest } = rev;
+            uploadedRevisions.push({ ...rest, localBlobKey: null });
+          }
+          projectToCreate = {
+            ...projectToCreate,
+            revisionItems: uploadedRevisions,
           };
         }
 
@@ -369,6 +443,7 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
         tasks: [],
         notes: [],
         noteAttachments: [],
+        revisionItems: [],
         resources: [],
         status: data.status || 'active',
       };
@@ -438,6 +513,17 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
         }
       }
 
+      if (target && Array.isArray(target.revisionItems)) {
+        for (const rev of target.revisionItems) {
+          if (rev.localBlobKey) {
+            void noteAttachmentStore.deleteLocalBlob(rev.localBlobKey).catch(() => undefined);
+          }
+          if (storageScope === 'user' && rev.attachmentPath) {
+            void deleteSnippetFile(rev.attachmentPath, rev.attachmentBucket || APP_BUCKET).catch(() => undefined);
+          }
+        }
+      }
+
       if (storageScope === 'user') {
         db.deleteProject(id).catch((e) => console.warn('Supabase deleteProject failed', e));
       }
@@ -453,7 +539,42 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
       if (project.paperIds.includes(paperId)) return true;
       const nextPaperIds = [...project.paperIds, paperId];
       this.updateProject(projectId, { paperIds: nextPaperIds });
+      dispatchWorkspaceUpdated();
       return true;
+    },
+
+    async addPaperToProjectAsync(
+      projectId: string,
+      paperId: string
+    ): Promise<{ success: boolean; alreadyAttached: boolean; error: Error | null }> {
+      const projects = this.getProjects();
+      const index = projects.findIndex((p) => p.id === projectId);
+      if (index === -1) {
+        return { success: false, alreadyAttached: false, error: new Error('Study project not found.') };
+      }
+
+      const current = projects[index];
+      if (current.paperIds.includes(paperId)) {
+        return { success: true, alreadyAttached: true, error: null };
+      }
+
+      const nextPaperIds = [...current.paperIds, paperId];
+      projects[index] = {
+        ...current,
+        paperIds: nextPaperIds,
+        updatedAt: new Date().toISOString(),
+      };
+      this.saveProjects(projects);
+      dispatchWorkspaceUpdated();
+
+      if (storageScope === 'user') {
+        const res = await db.updateProjectWithStatus(projectId, { paperIds: nextPaperIds });
+        if (!res.success && res.error) {
+          console.warn('Supabase addPaperToProjectAsync failed:', res.error.message);
+        }
+      }
+
+      return { success: true, alreadyAttached: false, error: null };
     },
 
     removePaperFromProject(projectId: string, paperId: string): boolean {
@@ -461,6 +582,7 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
       if (!project) return false;
       const nextPaperIds = project.paperIds.filter((id) => id !== paperId);
       this.updateProject(projectId, { paperIds: nextPaperIds });
+      dispatchWorkspaceUpdated();
       return true;
     },
 
@@ -984,18 +1106,6 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
       const nextAttachments = existing.filter((a) => a.id !== attachmentId);
 
       if (storageScope === 'user') {
-        for (const page of target.pages || []) {
-          if (page.storagePath) {
-            const removed = await deleteNotePageFile(page.storagePath, page.storageBucket || APP_BUCKET);
-            if (!removed) {
-              return {
-                success: false,
-                error: new Error('Could not delete file from cloud storage. Please try again.'),
-              };
-            }
-          }
-        }
-
         const updateRes = await db.updateProjectWithStatus(projectId, {
           noteAttachments: nextAttachments,
         });
@@ -1004,6 +1114,14 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
             success: false,
             error: updateRes.error || new Error('Could not update project note attachments.'),
           };
+        }
+
+        // DB commit succeeded (M3 trigger queues detached app-files paths in storage_cleanup_queue).
+        // Attempt best-effort immediate storage deletion without blocking or failing the deleted record.
+        for (const page of target.pages || []) {
+          if (page.storagePath) {
+            await deleteNotePageFile(page.storagePath, page.storageBucket || APP_BUCKET).catch(() => false);
+          }
         }
       }
 
@@ -1043,6 +1161,286 @@ export function createWorkspaceService(db: WorkspaceDbAdapter = supabaseDb) {
       const nextResources = project.resources.filter((r) => r.id !== resId);
       this.updateProject(projectId, { resources: nextResources });
       return true;
+    },
+
+    // -------------------------------------------------------------
+    // UNIFIED REVISION QUEUE (Question Snips + OMR Revisit Flags)
+    // -------------------------------------------------------------
+    getRevisionItems(projectId: string): RevisionItem[] {
+      const project = this.getProjectById(projectId);
+      if (!project || !Array.isArray(project.revisionItems)) return [];
+      return project.revisionItems;
+    },
+
+    async upsertRevisionItemAsync(
+      projectId: string,
+      params: {
+        id?: string;
+        dedupeKey?: string;
+        sourceType: RevisionItemSourceType;
+        paperId: string;
+        paperTitle: string;
+        questionLabel: string;
+        pageNumber?: number;
+        note?: string;
+        status?: RevisionItemStatus;
+        imageBlob?: Blob;
+        fileName?: string;
+      }
+    ): Promise<{ item: RevisionItem | null; items: RevisionItem[]; error: Error | null }> {
+      const project = this.getProjectById(projectId);
+      if (!project) {
+        return { item: null, items: [], error: new Error('Study project not found.') };
+      }
+
+      const nowIso = new Date().toISOString();
+      let pageNum = 1;
+      if (params.pageNumber !== undefined && params.pageNumber !== null) {
+        if (
+          typeof params.pageNumber !== 'number' ||
+          !Number.isInteger(params.pageNumber) ||
+          params.pageNumber < 1 ||
+          params.pageNumber > 5000
+        ) {
+          return {
+            item: null,
+            items: Array.isArray(project.revisionItems) ? project.revisionItems : [],
+            error: new Error('pageNumber must be a positive integer between 1 and 5000.'),
+          };
+        }
+        pageNum = params.pageNumber;
+      }
+      const cleanLabel = (params.questionLabel || 'Question').trim() || 'Question';
+      const dedupeKey =
+        (params.dedupeKey || '').trim() ||
+        `${params.sourceType}:${params.paperId}:${cleanLabel.toLowerCase()}:p${pageNum}`;
+      const existing = Array.isArray(project.revisionItems) ? project.revisionItems : [];
+      const existingMatch = existing.find(
+        (r) => (params.id && r.id === params.id) || r.dedupeKey === dedupeKey
+      );
+      const itemId =
+        existingMatch?.id ||
+        params.id ||
+        `rev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      if (storageScope === 'guest') {
+        let localBlobKey = existingMatch?.localBlobKey || null;
+        if (params.imageBlob) {
+          const nextKey = `guest_snip_${projectId}_${itemId}`;
+          await noteAttachmentStore.saveLocalBlob(nextKey, params.imageBlob, {
+            fileName: params.fileName || `${itemId}.png`,
+            mimeType: params.imageBlob.type || 'image/png',
+          });
+          if (localBlobKey && localBlobKey !== nextKey) {
+            await noteAttachmentStore.deleteLocalBlob(localBlobKey).catch(() => undefined);
+          }
+          localBlobKey = nextKey;
+        }
+
+        const savedItem: RevisionItem = {
+          id: itemId,
+          dedupeKey,
+          sourceType: params.sourceType,
+          paperId: params.paperId,
+          paperTitle: (params.paperTitle || 'Question Paper').trim(),
+          questionLabel: cleanLabel,
+          pageNumber: pageNum,
+          note: (params.note ?? existingMatch?.note ?? '').trim(),
+          status: params.status || existingMatch?.status || 'needs_revision',
+          attachmentBucket: null,
+          attachmentPath: null,
+          localBlobKey,
+          createdAt: existingMatch?.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+
+        const filtered = existing.filter(
+          (r) => r.id !== savedItem.id && r.dedupeKey !== savedItem.dedupeKey
+        );
+        const nextItems = [savedItem, ...filtered];
+        this.updateProject(projectId, { revisionItems: nextItems });
+        dispatchWorkspaceUpdated();
+        return { item: savedItem, items: nextItems, error: null };
+      }
+
+      // Signed-in mode: upload optional image snip to private 'app-files' bucket then commit via RPC
+      const userId = await getCurrentUserId();
+      if (!userId) {
+        return {
+          item: null,
+          items: existing,
+          error: new Error('Sign in required to save revision items to cloud.'),
+        };
+      }
+
+      let attachmentBucket: 'app-files' | null = existingMatch?.attachmentBucket || null;
+      let attachmentPath: string | null = existingMatch?.attachmentPath || null;
+      let newlyUploadedPath: string | null = null;
+
+      if (params.imageBlob) {
+        const contentType = params.imageBlob.type || 'image/png';
+        const ext = contentType.includes('jpeg') || contentType.includes('jpg') ? 'jpg' : 'png';
+        const uploadRes = await uploadSnippetFile({
+          userId,
+          projectId,
+          file: params.imageBlob,
+          fileName: params.fileName || `${itemId}.${ext}`,
+          contentType,
+        });
+        if (uploadRes.error || !uploadRes.path) {
+          return {
+            item: null,
+            items: existing,
+            error: uploadRes.error || new Error('Failed to upload question snippet image.'),
+          };
+        }
+        newlyUploadedPath = uploadRes.path;
+        attachmentBucket = 'app-files';
+        attachmentPath = uploadRes.path;
+      }
+
+      const rpcRes = await upsertRevisionRpc(projectId, {
+        id: itemId,
+        dedupeKey,
+        sourceType: params.sourceType,
+        paperId: params.paperId,
+        paperTitle: (params.paperTitle || 'Question Paper').trim(),
+        questionLabel: cleanLabel,
+        pageNumber: pageNum,
+        note: (params.note ?? existingMatch?.note ?? '').trim(),
+        status: params.status || existingMatch?.status || 'needs_revision',
+        attachmentBucket,
+        attachmentPath,
+        createdAt: existingMatch?.createdAt || nowIso,
+        updatedAt: nowIso,
+      });
+
+      if (rpcRes.error || !rpcRes.item) {
+        if (newlyUploadedPath) {
+          await deleteSnippetFile(newlyUploadedPath, APP_BUCKET).catch(() => undefined);
+        }
+        return {
+          item: null,
+          items: existing,
+          error: rpcRes.error || new Error('Could not save revision item in database.'),
+        };
+      }
+
+      if (newlyUploadedPath && existingMatch?.attachmentPath && existingMatch.attachmentPath !== newlyUploadedPath) {
+        await deleteSnippetFile(existingMatch.attachmentPath, APP_BUCKET).catch(() => undefined);
+      }
+
+      const projects = this.getProjects().map((p) =>
+        p.id === projectId ? { ...p, revisionItems: rpcRes.items, updatedAt: nowIso } : p
+      );
+      this.saveProjects(projects);
+      dispatchWorkspaceUpdated();
+      return { item: rpcRes.item, items: rpcRes.items, error: null };
+    },
+
+    async updateRevisionItemStatusAsync(
+      projectId: string,
+      itemId: string,
+      status: RevisionItemStatus
+    ): Promise<{ items: RevisionItem[]; error: Error | null }> {
+      const project = this.getProjectById(projectId);
+      if (!project) {
+        return { items: [], error: new Error('Study project not found.') };
+      }
+
+      const existing = Array.isArray(project.revisionItems) ? project.revisionItems : [];
+      const nowIso = new Date().toISOString();
+
+      if (storageScope === 'guest') {
+        const nextItems = existing.map((r) =>
+          r.id === itemId ? { ...r, status, updatedAt: nowIso } : r
+        );
+        this.updateProject(projectId, { revisionItems: nextItems });
+        dispatchWorkspaceUpdated();
+        return { items: nextItems, error: null };
+      }
+
+      const rpcRes = await updateRevisionStatusRpc(projectId, itemId, status);
+      if (rpcRes.error) {
+        return { items: existing, error: rpcRes.error };
+      }
+
+      const projects = this.getProjects().map((p) =>
+        p.id === projectId ? { ...p, revisionItems: rpcRes.items, updatedAt: nowIso } : p
+      );
+      this.saveProjects(projects);
+      dispatchWorkspaceUpdated();
+      return { items: rpcRes.items, error: null };
+    },
+
+    async deleteRevisionItemAsync(
+      projectId: string,
+      itemId: string
+    ): Promise<{ success: boolean; error: Error | null }> {
+      const project = this.getProjectById(projectId);
+      if (!project) {
+        return { success: false, error: new Error('Study project not found.') };
+      }
+
+      const existing = Array.isArray(project.revisionItems) ? project.revisionItems : [];
+      const target = existing.find((r) => r.id === itemId);
+      if (!target) {
+        return { success: false, error: new Error('Revision item not found.') };
+      }
+
+      const nowIso = new Date().toISOString();
+
+      if (storageScope === 'guest') {
+        if (target.localBlobKey) {
+          await noteAttachmentStore.deleteLocalBlob(target.localBlobKey).catch(() => undefined);
+        }
+        const nextItems = existing.filter((r) => r.id !== itemId);
+        this.updateProject(projectId, { revisionItems: nextItems });
+        dispatchWorkspaceUpdated();
+        return { success: true, error: null };
+      }
+
+      const rpcRes = await deleteRevisionRpc(projectId, itemId);
+      if (rpcRes.error) {
+        return { success: false, error: rpcRes.error };
+      }
+
+      if (rpcRes.removedAttachmentPath) {
+        await deleteSnippetFile(rpcRes.removedAttachmentPath, APP_BUCKET).catch(() => undefined);
+      }
+
+      const projects = this.getProjects().map((p) =>
+        p.id === projectId ? { ...p, revisionItems: rpcRes.items, updatedAt: nowIso } : p
+      );
+      this.saveProjects(projects);
+      dispatchWorkspaceUpdated();
+      return { success: true, error: null };
+    },
+
+    async syncOmrRevisitItemsAsync(
+      projectId: string,
+      paper: { id: string; title: string },
+      revisitEntries: Array<{ questionNumber: number; questionLabel?: string; note?: string; pageNumber?: number }>
+    ): Promise<{ syncedCount: number; error: Error | null }> {
+      let syncedCount = 0;
+      for (const entry of revisitEntries) {
+        const label = (entry.questionLabel || `Q${entry.questionNumber}`).trim();
+        const res = await this.upsertRevisionItemAsync(projectId, {
+          dedupeKey: `omr_revisit:${paper.id}:q${entry.questionNumber}`,
+          sourceType: 'omr_revisit',
+          paperId: paper.id,
+          paperTitle: paper.title,
+          questionLabel: label,
+          pageNumber: entry.pageNumber || 1,
+          note: entry.note || `Marked for Revisit in Solve Mode (${label})`,
+          status: 'needs_revision',
+        });
+        if (res.error) {
+          return { syncedCount, error: res.error };
+        }
+        syncedCount += 1;
+      }
+      return { syncedCount, error: null };
     },
 
     // -------------------------------------------------------------

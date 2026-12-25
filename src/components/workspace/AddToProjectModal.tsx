@@ -8,7 +8,7 @@ interface AddToProjectModalProps {
   paper: Paper | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (projectName: string) => void;
+  onSuccess: (projectName: string, projectId: string) => void;
 }
 
 export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
@@ -22,6 +22,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
   const [newProjectTitle, setNewProjectTitle] = useState('');
   const [newProjectSubject, setNewProjectSubject] = useState(paper?.subject || '');
   const [isCreating, setIsCreating] = useState(false);
+  const [addingProjectId, setAddingProjectId] = useState<string | null>(null);
 
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -71,19 +72,25 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
 
   if (!isOpen || !paper) return null;
 
-  const handleSelectProject = (projectId: string, projectName: string) => {
-    workspaceService.addPaperToProject(projectId, paper.id);
-    onSuccess(projectName);
-    onClose();
+  const handleSelectProject = async (projectId: string, projectName: string) => {
+    if (addingProjectId || isCreating) return;
+    setAddingProjectId(projectId);
+    try {
+      await workspaceService.addPaperToProjectAsync(projectId, paper.id);
+      onSuccess(projectName, projectId);
+      onClose();
+    } finally {
+      setAddingProjectId(null);
+    }
   };
 
   const handleCreateAndAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProjectTitle.trim()) return;
+    if (!newProjectTitle.trim() || isCreating || addingProjectId) return;
 
     setIsCreating(true);
     try {
-      const { project: created, error } = await workspaceService.createProjectAsync({
+      const { project: created } = await workspaceService.createProjectAsync({
         title: newProjectTitle.trim(),
         subject: newProjectSubject.trim() || undefined,
         examBoard: paper.examBoard || undefined,
@@ -94,7 +101,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
 
       setIsCreating(false);
       if (created) {
-        onSuccess(created.title);
+        onSuccess(created.title, created.id);
         onClose();
       }
     } catch (err) {
@@ -106,7 +113,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
-      onClick={onClose}
+      onClick={() => !addingProjectId && !isCreating && onClose()}
       role="presentation"
     >
       <div
@@ -114,7 +121,7 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-to-project-title"
-        className="w-full max-w-md bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)]"
+        className="w-full max-w-md bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)] animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -151,12 +158,14 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
               <div className="space-y-2">
                 {projects.map((proj) => {
                   const alreadyAdded = proj.paperIds.includes(paper.id);
+                  const isAddingThis = addingProjectId === proj.id;
                   return (
                     <button
                       key={proj.id}
                       type="button"
-                      onClick={() => handleSelectProject(proj.id, proj.title)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all group cursor-pointer ${
+                      disabled={Boolean(addingProjectId) || isCreating}
+                      onClick={() => void handleSelectProject(proj.id, proj.title)}
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all group cursor-pointer disabled:opacity-60 ${
                         alreadyAdded
                           ? 'bg-[var(--surface-elevated)] border-[var(--border-hover)] text-[var(--text-primary)]'
                           : 'bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] border-[var(--border-divider)] text-[var(--text-primary)]'
@@ -176,14 +185,19 @@ export const AddToProjectModal: React.FC<AddToProjectModalProps> = ({
                         </div>
                       </div>
 
-                      {alreadyAdded ? (
-                        <span className="text-[10px] font-bold text-[var(--color-green)] flex items-center gap-1 shrink-0 bg-[var(--accent-green-bg)] px-2 py-0.5 rounded-full border border-[var(--color-green)]/30">
-                          <Check className="w-3 h-3" />
-                          <span>Added</span>
+                      {isAddingThis ? (
+                        <span className="text-[11px] font-medium text-[var(--color-blue)] flex items-center gap-1 shrink-0">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Opening...</span>
+                        </span>
+                      ) : alreadyAdded ? (
+                        <span className="text-[11px] font-semibold text-[var(--color-green)] flex items-center gap-1 shrink-0">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Added · Open →</span>
                         </span>
                       ) : (
                         <span className="text-xs text-[var(--color-blue)] group-hover:underline shrink-0 font-medium">
-                          + Add
+                          + Add &amp; Open
                         </span>
                       )}
                     </button>

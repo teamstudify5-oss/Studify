@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient.js';
-import { StudyProject, QuickCaptureItem } from '../types/workspace';
+import { StudyProject, QuickCaptureItem, RevisionItem } from '../types/workspace';
 import { Paper } from '../types';
 import { supabaseStorage } from './supabaseStorage';
 
@@ -79,6 +79,7 @@ export const supabaseDb = {
       tasks: row.tasks || [],
       notes: row.notes || [],
       noteAttachments: row.note_attachments || [],
+      revisionItems: Array.isArray(row.revision_items) ? row.revision_items : [],
       resources: row.resources || [],
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -129,6 +130,7 @@ export const supabaseDb = {
       tasks: project.tasks || [],
       notes: project.notes || [],
       note_attachments: project.noteAttachments || [],
+      revision_items: project.revisionItems || [],
       resources: project.resources || [],
       created_at: project.createdAt || new Date().toISOString(),
       updated_at: project.updatedAt || new Date().toISOString(),
@@ -142,13 +144,18 @@ export const supabaseDb = {
 
     if (
       error &&
-      /note_attachments/i.test(error.message || '') &&
-      (!project.noteAttachments || project.noteAttachments.length === 0)
+      (/(note_attachments|revision_items)/i.test(error.message || ''))
     ) {
-      const { note_attachments: _omit, ...legacyRow } = row;
+      const retryRow: Record<string, any> = { ...row };
+      if (/note_attachments/i.test(error.message || '') && (!project.noteAttachments || project.noteAttachments.length === 0)) {
+        delete retryRow.note_attachments;
+      }
+      if (/revision_items/i.test(error.message || '') && (!project.revisionItems || project.revisionItems.length === 0)) {
+        delete retryRow.revision_items;
+      }
       const retry = await supabase
         .from('study_projects')
-        .insert([legacyRow])
+        .insert([retryRow])
         .select()
         .single();
       data = retry.data;
@@ -176,6 +183,7 @@ export const supabaseDb = {
           tasks: data.tasks || [],
           notes: data.notes || [],
           noteAttachments: data.note_attachments || project.noteAttachments || [],
+          revisionItems: Array.isArray(data.revision_items) ? data.revision_items : project.revisionItems || [],
           resources: data.resources || [],
           createdAt: data.created_at,
           updatedAt: data.updated_at,
@@ -265,6 +273,80 @@ export const supabaseDb = {
     }
 
     return true;
+  },
+
+  async upsertProjectRevisionItem(
+    projectId: string,
+    item: Partial<RevisionItem>
+  ): Promise<{ item: RevisionItem | null; items: RevisionItem[]; error: Error | null }> {
+    const { data, error } = await supabase.rpc('upsert_project_revision_item', {
+      p_project_id: projectId,
+      p_item: item,
+    });
+    if (error) {
+      return { item: null, items: [], error: new Error(error.message || 'Could not save revision item.') };
+    }
+    return {
+      item: (data?.item as RevisionItem) || null,
+      items: Array.isArray(data?.items) ? (data.items as RevisionItem[]) : [],
+      error: null,
+    };
+  },
+
+  async updateProjectRevisionItemStatus(
+    projectId: string,
+    itemId: string,
+    status: 'needs_revision' | 'resolved'
+  ): Promise<{ items: RevisionItem[]; error: Error | null }> {
+    const { data, error } = await supabase.rpc('update_project_revision_item_status', {
+      p_project_id: projectId,
+      p_item_id: itemId,
+      p_status: status,
+    });
+    if (error) {
+      return { items: [], error: new Error(error.message || 'Could not update revision status.') };
+    }
+    return { items: Array.isArray(data?.items) ? (data.items as RevisionItem[]) : [], error: null };
+  },
+
+  async deleteProjectRevisionItem(
+    projectId: string,
+    itemId: string
+  ): Promise<{ removedAttachmentPath: string | null; items: RevisionItem[]; error: Error | null }> {
+    const { data, error } = await supabase.rpc('delete_project_revision_item', {
+      p_project_id: projectId,
+      p_item_id: itemId,
+    });
+    if (error) {
+      return {
+        removedAttachmentPath: null,
+        items: [],
+        error: new Error(error.message || 'Could not delete revision item.'),
+      };
+    }
+    return {
+      removedAttachmentPath: data?.removedAttachmentPath || null,
+      items: Array.isArray(data?.items) ? (data.items as RevisionItem[]) : [],
+      error: null,
+    };
+  },
+
+  async mergeProjectRevisionItems(
+    projectId: string,
+    items: Partial<RevisionItem>[]
+  ): Promise<{ addedCount: number; items: RevisionItem[]; error: Error | null }> {
+    const { data, error } = await supabase.rpc('merge_project_revision_items', {
+      p_project_id: projectId,
+      p_items: items,
+    });
+    if (error) {
+      return { addedCount: 0, items: [], error: new Error(error.message || 'Could not merge revision items.') };
+    }
+    return {
+      addedCount: Number(data?.addedCount || 0),
+      items: Array.isArray(data?.items) ? (data.items as RevisionItem[]) : [],
+      error: null,
+    };
   },
 
   // =========================================================================

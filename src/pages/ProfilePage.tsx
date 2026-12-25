@@ -25,7 +25,9 @@ import { PaperCard } from '../components/PaperCard';
 import { supabase } from '../supabaseClient.js';
 import { EditCommunityPyqModal } from '../components/EditCommunityPyqModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AddToProjectModal } from '../components/workspace/AddToProjectModal';
 import { communityPyqService } from '../services/communityPyqService';
+import { requestWorkspaceNavigation } from '../utils/navigation';
 
 interface ProfilePageProps {
   papers: Paper[];
@@ -60,6 +62,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 }) => {
   const { currentUser, isAuthenticated, isOwner, logout, openAuthModal } = useAuth();
   const [activeSection, setActiveSection] = useState<ProfileSection>(initialSection);
+  const [selectedPaperForProject, setSelectedPaperForProject] = useState<Paper | null>(null);
   const [editingUpload, setEditingUpload] = useState<Paper | null>(null);
   const [deletingUploadId, setDeletingUploadId] = useState<string | null>(null);
   const [confirmDeletePaper, setConfirmDeletePaper] = useState<Paper | null>(null);
@@ -561,6 +564,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         onSelect={onSelectPaper}
                         onDownload={onDownloadPaper}
                         onBookmark={onBookmarkPaper}
+                        onAddToProject={(p) => setSelectedPaperForProject(p)}
                         isBookmarked={true}
                         isDownloading={Boolean(downloadingPaperIds?.has(paper.id))}
                       />
@@ -611,6 +615,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       onSelect={onSelectPaper}
                       onDownload={onDownloadPaper}
                       onBookmark={onBookmarkPaper}
+                      onAddToProject={(p) => setSelectedPaperForProject(p)}
                       isBookmarked={true}
                       isDownloading={Boolean(downloadingPaperIds?.has(paper.id))}
                     />
@@ -1154,6 +1159,22 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               setConfirmRemovalReq(null);
               setUploadActionError(null);
             }
+          }}
+        />
+      )}
+      {selectedPaperForProject && (
+        <AddToProjectModal
+          isOpen={true}
+          paper={selectedPaperForProject}
+          onClose={() => setSelectedPaperForProject(null)}
+          onSuccess={(projectName, projectId) => {
+            const addedTitle = selectedPaperForProject.title;
+            setSelectedPaperForProject(null);
+            requestWorkspaceNavigation({
+              projectId,
+              tab: 'papers',
+              toastMessage: `Added "${addedTitle}" to ${projectName}`,
+            });
           }}
         />
       )}

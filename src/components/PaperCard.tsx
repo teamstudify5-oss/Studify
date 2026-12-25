@@ -1,5 +1,5 @@
-import React from 'react';
-import { Download, Bookmark, Star, ArrowUpRight, FolderPlus, Camera, Edit2, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Download, Bookmark, Star, FolderPlus, MoreVertical, Edit2, Trash2, Columns } from 'lucide-react';
 import { Paper } from '../types';
 
 interface PaperCardProps {
@@ -8,6 +8,7 @@ interface PaperCardProps {
   onDownload?: (paper: Paper, e: React.MouseEvent) => void;
   onBookmark?: (paper: Paper, e: React.MouseEvent) => void;
   onAddToProject?: (paper: Paper, e: React.MouseEvent) => void;
+  onCompare?: (paper: Paper, e: React.MouseEvent) => void;
   onEdit?: (paper: Paper, e: React.MouseEvent) => void;
   onDelete?: (paper: Paper, e: React.MouseEvent) => void;
   canManage?: boolean;
@@ -21,21 +22,46 @@ export const PaperCard: React.FC<PaperCardProps> = ({
   onDownload,
   onBookmark,
   onAddToProject,
+  onCompare,
   onEdit,
   onDelete,
   canManage = false,
   isBookmarked = false,
   isDownloading = false,
 }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [menuOpen]);
+
+  const showManageMenu = canManage && Boolean(onEdit || onDelete);
+  const pageCount = paper.pageCount || paper.imageUrls?.length || 1;
+
   return (
     <div
       onClick={() => onSelect(paper)}
-      className="group relative bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 sm:p-5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between overflow-hidden shadow-[var(--shadow-card)] hover:shadow-md"
+      className="group relative bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] border border-[var(--border-divider)] hover:border-[var(--border-hover)] rounded-xl p-4 sm:p-5 cursor-pointer transition-colors duration-150 flex flex-col justify-between shadow-[var(--shadow-card)]"
     >
-      <div className="space-y-2.5 relative z-10">
-        {/* Header Tags & Bookmark */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+      <div className="space-y-2 relative z-10">
+        {/* Header Metadata & Bookmark */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-secondary)]">
             <span className="font-semibold text-[var(--color-blue)]">{paper.examBoard}</span>
             <span aria-hidden="true" className="text-[var(--text-muted)] opacity-60">·</span>
             <span>{paper.grade}</span>
@@ -44,21 +70,13 @@ export const PaperCard: React.FC<PaperCardProps> = ({
             {paper.eventName && (
               <>
                 <span aria-hidden="true" className="text-[var(--text-muted)] opacity-60">·</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[var(--text-secondary)] font-medium">
-                  {paper.eventName}
-                </span>
+                <span className="text-[var(--text-secondary)]">{paper.eventName}</span>
               </>
             )}
-            {paper.isImageBased ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent-teal-bg)] text-[var(--color-teal)] font-medium border border-[var(--color-teal)]/20 inline-flex items-center gap-1">
-                <Camera className="w-3 h-3" />
-                <span>{paper.pageCount || paper.imageUrls?.length || 1} P</span>
-              </span>
-            ) : (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-secondary)] text-[var(--text-muted)] font-mono border border-[var(--border-divider)]">
-                PDF
-              </span>
-            )}
+            <span aria-hidden="true" className="text-[var(--text-muted)] opacity-60">·</span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              {paper.isImageBased ? `${pageCount} ${pageCount === 1 ? 'Page' : 'Pages'}` : 'PDF'}
+            </span>
           </div>
 
           {onBookmark && (
@@ -69,7 +87,7 @@ export const PaperCard: React.FC<PaperCardProps> = ({
                 e.stopPropagation();
                 onBookmark(paper, e);
               }}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
                 isBookmarked
                   ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
@@ -91,7 +109,7 @@ export const PaperCard: React.FC<PaperCardProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
           {paper.chapter && (
             <>
-              <span className="text-[var(--color-green)] font-medium">
+              <span className="font-medium text-[var(--text-primary)]">
                 {paper.chapter}
               </span>
               <span aria-hidden="true" className="text-[var(--text-muted)] opacity-60">·</span>
@@ -139,36 +157,77 @@ export const PaperCard: React.FC<PaperCardProps> = ({
         </div>
 
         {/* Compact Action Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {canManage && onEdit && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onEdit(paper, e);
-              }}
-              className="btn-outline min-h-[34px] p-1.5 rounded-lg cursor-pointer"
-              title="Edit paper metadata"
-              aria-label={`Edit ${paper.title}`}
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-            </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showManageMenu && (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMenuOpen((prev) => !prev);
+                }}
+                className="btn-outline min-h-[34px] min-w-[34px] p-1.5 rounded-lg cursor-pointer flex items-center justify-center"
+                title="Manage submission"
+                aria-label={`Manage ${paper.title}`}
+                aria-expanded={menuOpen}
+              >
+                <MoreVertical className="w-3.5 h-3.5" />
+              </button>
+
+              {menuOpen && (
+                <div
+                  className="absolute right-0 bottom-full mb-1.5 w-36 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-1 shadow-[var(--shadow-popover)] z-30 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {onEdit && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setMenuOpen(false);
+                        onEdit(paper, e);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setMenuOpen(false);
+                        onDelete(paper, e);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[var(--color-red)] hover:bg-[var(--accent-red-bg)] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
-          {canManage && onDelete && (
+          {onCompare && (
             <button
               type="button"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                onDelete(paper, e);
+                onCompare(paper, e);
               }}
-              className="min-h-[34px] p-1.5 rounded-lg bg-[var(--accent-red-bg)] hover:opacity-90 border border-[var(--color-red)]/30 text-[var(--color-red)] transition-opacity cursor-pointer"
-              title="Delete paper permanently"
-              aria-label={`Delete ${paper.title}`}
+              className="btn-outline min-h-[34px] min-w-[34px] p-1.5 rounded-lg cursor-pointer flex items-center justify-center shrink-0"
+              title="Compare with another paper"
+              aria-label="Compare paper"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Columns className="w-3.5 h-3.5" />
             </button>
           )}
 
@@ -180,7 +239,7 @@ export const PaperCard: React.FC<PaperCardProps> = ({
                 e.stopPropagation();
                 onAddToProject(paper, e);
               }}
-              className="btn-outline min-h-[34px] p-1.5 rounded-lg cursor-pointer"
+              className="btn-outline min-h-[34px] min-w-[34px] p-1.5 rounded-lg cursor-pointer flex items-center justify-center shrink-0"
               title="Add to Study Project"
               aria-label="Add to Study Project"
             >
@@ -197,7 +256,7 @@ export const PaperCard: React.FC<PaperCardProps> = ({
                 e.stopPropagation();
                 onDownload(paper, e);
               }}
-              className="btn-success min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-60 shadow-xs"
+              className="btn-primary min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
               title={
                 paper.isImageBased
                   ? (paper.imagePaths?.length || paper.imageUrls?.length || 1) > 1
@@ -207,23 +266,10 @@ export const PaperCard: React.FC<PaperCardProps> = ({
               }
               aria-label="Download paper"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{isDownloading ? 'Saving...' : 'Download'}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onSelect(paper);
-            }}
-            className="btn-primary min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs cursor-pointer"
-          >
-            <span>View</span>
-            <ArrowUpRight className="w-3 h-3" />
-          </button>
         </div>
       </div>
     </div>

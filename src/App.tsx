@@ -27,10 +27,22 @@ import { StudyProject } from './types/workspace';
 import { downloadPaperAsset } from './services/paperDownloadService';
 import { DownloadLimitModal } from './components/DownloadLimitModal';
 import { downloadQuotaService, DownloadQuota } from './services/downloadQuotaService';
-import { ExamPredictorPage } from './pages/ExamPredictorPage';
+import { PaperRequestBoard } from './components/PaperRequestBoard';
+import { FulfillRequestTarget } from './types/requests';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { SupportCenterPage } from './pages/SupportCenterPage';
+import { inspectRecoveryUrlState } from './utils/authRedirects';
+import { communityPyqService } from './services/communityPyqService';
+import {
+  OpenWorkspaceProjectDetail,
+  STUDIFY_OPEN_WORKSPACE_EVENT,
+  WorkspaceProjectTab,
+  scrollToTopSmooth,
+} from './utils/navigation';
 
 function MainApp() {
-  const { isAuthenticated, currentUser, authReady, openAuthModal } = useAuth();
+  const { isAuthenticated, currentUser, authReady, isPasswordRecovery, openAuthModal } = useAuth();
+  const [forgotPasswordPrefillEmail, setForgotPasswordPrefillEmail] = useState<string>('');
   const [currentTab, setCurrentTab] = useState<string>('home');
   const currentTabRef = useRef<string>('home');
   const [selectedPaper, setSelectedPaper] = useState<Paper | null>(null);
@@ -59,8 +71,11 @@ function MainApp() {
   const [isGlobalCreateProjectOpen, setIsGlobalCreateProjectOpen] = useState<boolean>(false);
   const [globalCaptureDefaultProjectId, setGlobalCaptureDefaultProjectId] = useState<string | undefined>(undefined);
   const [selectedWorkspaceProjectId, setSelectedWorkspaceProjectId] = useState<string | undefined>(undefined);
-  const [selectedWorkspaceProjectTab, setSelectedWorkspaceProjectTab] = useState<'tasks' | 'papers' | 'notes' | 'resources'>('tasks');
+  const [selectedWorkspaceProjectTab, setSelectedWorkspaceProjectTab] = useState<WorkspaceProjectTab>('tasks');
+  const [workspaceNavNonce, setWorkspaceNavNonce] = useState<number>(0);
   const [autoOpenProjectNoteComposer, setAutoOpenProjectNoteComposer] = useState<boolean>(false);
+  const [fulfillRequestTarget, setFulfillRequestTarget] = useState<FulfillRequestTarget | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   // Feature 2: PDF Download Quota State
   const [isDownloadLimitModalOpen, setIsDownloadLimitModalOpen] = useState<boolean>(false);
@@ -79,10 +94,43 @@ function MainApp() {
   }, [isAuthenticated, currentUser?.id]);
 
   const showToast = useCallback((msg: string, variant: 'info' | 'error' = 'info') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
     setToastVariant(variant);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), variant === 'error' ? 4000 : 2500);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, variant === 'error' ? 4200 : 3000);
   }, []);
+
+  const openWorkspaceProject = useCallback(
+    ({
+      projectId,
+      tab = 'tasks',
+      autoOpenNoteComposer = false,
+      toastMessage: msg,
+      toastVariant: variant = 'info',
+    }: OpenWorkspaceProjectDetail) => {
+      if (projectId) {
+        setSelectedWorkspaceProjectId(projectId);
+        workspaceService.recordSessionState({ activeProjectId: projectId, lastActiveTab: 'workspace' });
+      } else {
+        workspaceService.recordSessionState({ lastActiveTab: 'workspace' });
+      }
+      setSelectedWorkspaceProjectTab(tab);
+      setAutoOpenProjectNoteComposer(Boolean(autoOpenNoteComposer));
+      setWorkspaceNavNonce((n) => n + 1);
+      setCurrentTab('workspace');
+      scrollToTopSmooth();
+      if (msg) {
+        showToast(msg, variant);
+      }
+    },
+    [showToast]
+  );
 
   const loadPublicPapers = useCallback(async () => {
     const seq = ++papersLoadSeqRef.current;
@@ -204,12 +252,29 @@ function MainApp() {
 
     // Check URL path on startup and protect private pages
     const path = window.location.pathname.replace(/^\//, '').toLowerCase();
+    const recoveryUrlState = inspectRecoveryUrlState(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    );
     const privateRoutes = ['profile', 'profile-bookmarks', 'upload', 'admin', 'submissions'];
 
-    if (path === 'workspace') {
+    if (recoveryUrlState.isResetRoute || recoveryUrlState.hasRecoveryToken) {
+      setCurrentTab('reset-password');
+    } else if (path === 'forgot-password') {
+      try {
+        const emailParam = new URLSearchParams(window.location.search).get('email') || '';
+        if (emailParam) setForgotPasswordPrefillEmail(emailParam);
+      } catch {
+        // ignore
+      }
+      setCurrentTab('forgot-password');
+    } else if (path === 'support') {
+      setCurrentTab('support');
+    } else if (path === 'workspace') {
       setCurrentTab('workspace');
-    } else if (path === 'predictor') {
-      setCurrentTab('predictor');
+    } else if (path === 'requests') {
+      setCurrentTab('requests');
     } else if (path === 'login') {
       setCurrentTab('login');
     } else if (path === 'signup') {
@@ -227,9 +292,36 @@ function MainApp() {
       });
     }
 
+    const handleOpenForgotPassword = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      setForgotPasswordPrefillEmail(typeof detail?.email === 'string' ? detail.email : '');
+      setCurrentTab('forgot-password');
+      try {
+        window.history.pushState(null, '', '/forgot-password');
+      } catch {
+        // ignore
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('studify:open-forgot-password', handleOpenForgotPassword);
+
+    const handleOpenWorkspaceEvent = (e: Event) => {
+      const detail = (e as CustomEvent<OpenWorkspaceProjectDetail>)?.detail;
+      if (detail) {
+        openWorkspaceProject(detail);
+      }
+    };
+    window.addEventListener(STUDIFY_OPEN_WORKSPACE_EVENT, handleOpenWorkspaceEvent);
+
     const handlePopState = () => {
       const currentPath = window.location.pathname.replace(/^\//, '').toLowerCase();
-      if (currentPath === 'login') {
+      if (currentPath === 'reset-password') {
+        setCurrentTab('reset-password');
+      } else if (currentPath === 'forgot-password') {
+        setCurrentTab('forgot-password');
+      } else if (currentPath === 'support') {
+        setCurrentTab('support');
+      } else if (currentPath === 'login') {
         setCurrentTab('login');
       } else if (currentPath === 'signup') {
         setCurrentTab('signup');
@@ -244,8 +336,6 @@ function MainApp() {
             setCurrentTab(currentPath);
           }
         });
-      } else if (currentPath === 'predictor') {
-        setCurrentTab('predictor');
       } else if (currentPath === '' || currentPath === 'home') {
         setCurrentTab('home');
       }
@@ -256,14 +346,25 @@ function MainApp() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('studify:caches-cleared', handleCachesCleared);
+      window.removeEventListener('studify:open-forgot-password', handleOpenForgotPassword);
+      window.removeEventListener(STUDIFY_OPEN_WORKSPACE_EVENT, handleOpenWorkspaceEvent);
     };
-  }, [loadPublicPapers]);
+  }, [loadPublicPapers, openWorkspaceProject]);
 
+  // Keep user anchored on in-app password reset form while PASSWORD_RECOVERY is active;
+  // only redirect login/signup -> home when NOT in password recovery mode.
   useEffect(() => {
+    if (isPasswordRecovery) {
+      if (currentTab !== 'reset-password' && currentTab !== 'forgot-password') {
+        setCurrentTab('reset-password');
+      }
+      return;
+    }
+
     if (isAuthenticated && (currentTab === 'login' || currentTab === 'signup')) {
       setCurrentTab('home');
     }
-  }, [isAuthenticated, currentTab]);
+  }, [isAuthenticated, isPasswordRecovery, currentTab]);
 
   const handleGlobalQuickCaptureRequest = () => {
     const projects = workspaceService.getProjects();
@@ -287,22 +388,27 @@ function MainApp() {
     }
 
     if (nextAction === 'notes') {
-      setSelectedWorkspaceProjectTab('notes');
-      setAutoOpenProjectNoteComposer(true);
-      setCurrentTab('workspace');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openWorkspaceProject({
+        projectId: created.id,
+        tab: 'notes',
+        autoOpenNoteComposer: true,
+        toastMessage: `Created "${created.title}" — ready for notes`,
+      });
       return;
     }
 
-    setSelectedWorkspaceProjectTab('tasks');
-    setAutoOpenProjectNoteComposer(false);
-    setCurrentTab('workspace');
+    openWorkspaceProject({
+      projectId: created.id,
+      tab: 'tasks',
+      autoOpenNoteComposer: false,
+      toastMessage: `Created "${created.title}"`,
+    });
   };
 
   const handleSelectPaper = (paper: Paper) => {
     setSelectedPaper(paper);
     setCurrentTab('paper-details');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTopSmooth();
   };
 
   const handleNavigateToBrowse = (filters?: Partial<FilterState> & { search?: string }) => {
@@ -312,7 +418,7 @@ function MainApp() {
       setBrowseFilters({});
     }
     setCurrentTab('browse');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTopSmooth();
   };
 
   const handleBookmarkPaper = (paper: Paper, e: React.MouseEvent) => {
@@ -435,9 +541,6 @@ function MainApp() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors duration-200 relative overflow-x-hidden">
-      {/* Ultra-subtle blended ambient canvas backdrop */}
-      <div className="ambient-canvas-bg" aria-hidden="true" />
-
       {/* Full-Width Sticky Top Navigation */}
       <div className="sticky top-0 z-40">
         <Navbar
@@ -465,22 +568,22 @@ function MainApp() {
           }}
           onRequireLogin={() => setIsLoginRequiredOpen(true)}
           onOpenCommandCenter={() => setIsCommandCenterOpen(true)}
-          onOpenQuickCapture={handleGlobalQuickCaptureRequest}
         />
       </div>
 
       {/* Main Workspace Area */}
       <main className="flex-1 relative z-10 pb-12">
+        <div
+          key={currentTab === 'paper-details' ? `paper-details-${selectedPaper?.id || 'none'}` : currentTab}
+          className="studify-page-enter"
+        >
         {currentTab === 'home' && (
           <LandingPage
             samplePapers={papers}
             isLoadingPapers={isLoadingPapers}
             papersError={papersError}
             onRetryLoadPapers={loadPublicPapers}
-            onNavigateToSearch={() => {
-              setCurrentTab('browse');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onNavigateToSearch={(filters) => handleNavigateToBrowse(filters)}
             onSelectPaper={handleSelectPaper}
           />
         )}
@@ -489,11 +592,11 @@ function MainApp() {
           <AboutPage
             onExploreMaterials={() => {
               setCurrentTab('browse');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              scrollToTopSmooth();
             }}
             onNavigateToHome={() => {
               setCurrentTab('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              scrollToTopSmooth();
             }}
           />
         )}
@@ -505,6 +608,13 @@ function MainApp() {
             onSelectPaper={handleSelectPaper}
             onDownloadPaper={handleDownloadPaper}
             onBookmarkPaper={handleBookmarkPaper}
+            onAddedToProject={(projName, projId, paperTitle) => {
+              openWorkspaceProject({
+                projectId: projId,
+                tab: 'papers',
+                toastMessage: `Added "${paperTitle}" to ${projName}`,
+              });
+            }}
             onPaperUpdated={handlePaperUpdated}
             onPaperDeleted={handlePaperDeleted}
             savedPaperIds={savedPaperIds}
@@ -523,6 +633,7 @@ function MainApp() {
             onSelectPaper={handleSelectPaper}
             onDownloadPaper={handleDownloadPaper}
             onBookmarkPaper={handleBookmarkPaper}
+            onOpenWorkspaceProject={openWorkspaceProject}
             isBookmarked={savedPaperIds.includes(selectedPaper.id)}
             onRequireLogin={() => setIsLoginRequiredOpen(true)}
             onPaperUpdated={handlePaperUpdated}
@@ -539,11 +650,11 @@ function MainApp() {
               onSelectPaper={handleSelectPaper}
               onNavigateToBrowse={() => {
                 setCurrentTab('browse');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                scrollToTopSmooth();
               }}
               onNavigateToUpload={() => {
                 setCurrentTab('upload');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                scrollToTopSmooth();
               }}
               onDownloadPaper={handleDownloadPaper}
               onBookmarkPaper={handleBookmarkPaper}
@@ -556,19 +667,51 @@ function MainApp() {
           </ProtectedRoute>
         )}
 
+        {currentTab === 'requests' && (
+          <PaperRequestBoard
+            onRequireLogin={() => setIsLoginRequiredOpen(true)}
+            onFulfillRequest={(target) => {
+              setFulfillRequestTarget(target);
+              setCurrentTab('upload');
+              scrollToTopSmooth();
+            }}
+            onSelectFulfilledPaper={async (paperId) => {
+              const found = papers.find((p) => p.id === paperId) || storageService.getPaperById(paperId);
+              if (found) {
+                handleSelectPaper(found);
+                return;
+              }
+              const livePaper = await communityPyqService.getCommunityPyqById(paperId);
+              if (livePaper) {
+                storageService.savePaper(livePaper);
+                setPapers(storageService.getPapers());
+                handleSelectPaper(livePaper);
+              } else {
+                setCurrentTab('browse');
+                scrollToTopSmooth();
+              }
+            }}
+          />
+        )}
+
         {currentTab === 'upload' && (
           <ProtectedRoute onRedirectToLogin={() => setCurrentTab('login')}>
             <UploadPage
               onPaperSubmitted={handlePaperSubmitted}
+              onSelectPaper={handleSelectPaper}
               onNavigateToSubmissions={() => {
+                setFulfillRequestTarget(null);
                 setCurrentTab('profile');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                scrollToTopSmooth();
               }}
               onNavigateToBrowse={() => {
+                setFulfillRequestTarget(null);
                 setCurrentTab('browse');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                scrollToTopSmooth();
               }}
               onRedirectToLogin={() => setCurrentTab('login')}
+              fulfillRequest={fulfillRequestTarget}
+              onClearFulfillRequest={() => setFulfillRequestTarget(null)}
             />
           </ProtectedRoute>
         )}
@@ -604,6 +747,7 @@ function MainApp() {
         {(currentTab === 'login' || currentTab === 'signup') && (
           <AuthPage
             initialMode={currentTab === 'signup' ? 'signup' : 'login'}
+            initialEmail={forgotPasswordPrefillEmail}
             onSwitchMode={(mode) => {
               setCurrentTab(mode);
               try {
@@ -613,6 +757,16 @@ function MainApp() {
               } catch {
                 // ignore
               }
+            }}
+            onForgotPassword={(prefilledEmail) => {
+              setForgotPasswordPrefillEmail(prefilledEmail);
+              setCurrentTab('forgot-password');
+              try {
+                window.history.pushState(null, '', '/forgot-password');
+              } catch {
+                // ignore
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onNavigateToHome={() => {
               setCurrentTab('home');
@@ -625,6 +779,49 @@ function MainApp() {
           />
         )}
 
+        {(currentTab === 'forgot-password' || currentTab === 'reset-password') && (
+          <ForgotPasswordPage
+            mode={currentTab === 'reset-password' ? 'reset' : 'forgot'}
+            initialEmail={forgotPasswordPrefillEmail}
+            onNavigateToLogin={(prefilledEmail) => {
+              if (typeof prefilledEmail === 'string') {
+                setForgotPasswordPrefillEmail(prefilledEmail);
+              }
+              setCurrentTab('login');
+              try {
+                window.history.pushState(null, '', '/login');
+              } catch {
+                // ignore
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNavigateToHome={() => {
+              setCurrentTab('home');
+              try {
+                window.history.pushState(null, '', '/');
+              } catch {
+                // ignore
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSwitchToForgot={() => {
+              setCurrentTab('forgot-password');
+              try {
+                window.history.pushState(null, '', '/forgot-password');
+              } catch {
+                // ignore
+              }
+            }}
+          />
+        )}
+
+        {currentTab === 'support' && (
+          <SupportCenterPage
+            onRequireLogin={() => openAuthModal('login')}
+            onRequireSignup={() => openAuthModal('signup')}
+          />
+        )}
+
         {currentTab === 'workspace' && (
           <WorkspacePage
             papers={papers}
@@ -632,26 +829,20 @@ function MainApp() {
             onDownloadPaper={handleDownloadPaper}
             onNavigateToBrowse={() => {
               setCurrentTab('browse');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              scrollToTopSmooth();
             }}
             initialProjectId={selectedWorkspaceProjectId}
             initialProjectTab={selectedWorkspaceProjectTab}
+            navigationNonce={workspaceNavNonce}
             autoOpenNoteComposer={autoOpenProjectNoteComposer}
+            onNotify={showToast}
           />
         )}
-
-        {currentTab === 'predictor' && (
-          <ExamPredictorPage
-            papers={papers}
-            onNavigateToBrowse={handleNavigateToBrowse}
-            onRequireLogin={() => setIsLoginRequiredOpen(true)}
-            onToast={showToast}
-          />
-        )}
+        </div>
       </main>
 
       {/* Solid Footer */}
-      <footer className="print:hidden relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]">
+      <footer className="relative z-10 border-t border-[var(--border-divider)] py-8 px-4 text-xs text-[var(--text-secondary)] text-center bg-[var(--surface-main)]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 font-bold text-[var(--text-primary)]">
             <span className="text-[var(--color-blue)]">Studify</span>
@@ -659,34 +850,31 @@ function MainApp() {
             <span className="text-[11px] text-[var(--text-secondary)] font-normal">Personal Study Workspace & PYQ Library</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--text-secondary)]">
-            <button onClick={() => setCurrentTab('home')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Home</button>
-            <button onClick={() => setCurrentTab('predictor')} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Exam Predictor</button>
-            <button onClick={() => setCurrentTab('workspace')} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Study Workspace</button>
-            <button onClick={() => setCurrentTab('browse')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Explore PYQs</button>
-            <button onClick={() => setCurrentTab('about')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">About</button>
-            <button onClick={() => setCurrentTab('upload')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Upload</button>
-            <button onClick={() => setCurrentTab('login')} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Sign In</button>
+            <button onClick={() => { setCurrentTab('home'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Home</button>
+            <button onClick={() => { setCurrentTab('workspace'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] font-semibold transition-colors cursor-pointer">Study Workspace</button>
+            <button onClick={() => { setCurrentTab('browse'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Explore PYQs</button>
+            <button onClick={() => { setCurrentTab('requests'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Paper Requests</button>
+            <button onClick={() => { setCurrentTab('support'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Team Support</button>
+            <button onClick={() => { setCurrentTab('about'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">About</button>
+            <button onClick={() => { setCurrentTab('upload'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Upload</button>
+            <button onClick={() => { setCurrentTab('login'); scrollToTopSmooth(); }} className="hover:text-[var(--color-blue)] transition-colors cursor-pointer">Sign In</button>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)]">100% Free Public Student Workspace</p>
+          <p className="text-[11px] text-[var(--text-muted)]">Free Public Student Archive</p>
         </div>
       </footer>
 
-      {/* Universal Command Center Modal (Cmd+K / Ctrl+K) */}
+      {/* Universal Quick Search Modal (Cmd+K / Ctrl+K) */}
       <CommandCenter
         isOpen={isCommandCenterOpen}
         onClose={() => setIsCommandCenterOpen(false)}
         papers={papers}
         onNavigate={(tab) => {
           setCurrentTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollToTopSmooth();
         }}
         onSelectPaper={handleSelectPaper}
-        onOpenProject={(projectId) => {
-          setSelectedWorkspaceProjectId(projectId);
-          setSelectedWorkspaceProjectTab('tasks');
-          setAutoOpenProjectNoteComposer(false);
-          setCurrentTab('workspace');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+        onOpenProject={(projectId, tab = 'tasks') => {
+          openWorkspaceProject({ projectId, tab, autoOpenNoteComposer: false });
         }}
         onOpenQuickCapture={handleGlobalQuickCaptureRequest}
       />
@@ -701,7 +889,7 @@ function MainApp() {
         }}
       />
 
-      {/* Global Create Project Modal (from Quick Capture Gate) */}
+      {/* Global Create Project Modal */}
       <CreateProjectModal
         isOpen={isGlobalCreateProjectOpen}
         onClose={() => setIsGlobalCreateProjectOpen(false)}
@@ -709,18 +897,28 @@ function MainApp() {
         fromQuickCaptureGate={true}
       />
 
-      {/* Global Quick Capture Modal */}
+      {/* Global Quick Note Modal */}
       <QuickCaptureModal
         isOpen={isQuickCaptureOpen}
         onClose={() => setIsQuickCaptureOpen(false)}
         defaultProjectId={globalCaptureDefaultProjectId}
-        onSaved={(title) => showToast(`Captured: ${title}`)}
+        onSaved={(title, projectId) => {
+          if (projectId) {
+            openWorkspaceProject({
+              projectId,
+              tab: 'notes',
+              toastMessage: `Saved "${title}" to project notes`,
+            });
+          } else {
+            showToast(`Saved note: ${title}`);
+          }
+        }}
         onOpenProjectNotes={(projectId) => {
-          setSelectedWorkspaceProjectId(projectId);
-          setSelectedWorkspaceProjectTab('notes');
-          setAutoOpenProjectNoteComposer(true);
-          setCurrentTab('workspace');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          openWorkspaceProject({
+            projectId,
+            tab: 'notes',
+            autoOpenNoteComposer: true,
+          });
         }}
         onRequestCreateProject={() => setIsGlobalCreateProjectOpen(true)}
       />

@@ -19,6 +19,17 @@ import {
 } from '../src/services/appFeedbackService';
 import { syncAccountCacheIsolation } from '../src/context/AuthContext';
 import { noteAttachmentStore } from '../src/services/noteAttachmentStore';
+import {
+  resolvePasswordResetRedirectUrl,
+  validateProductionSiteOrigin,
+  inspectRecoveryUrlState,
+} from '../src/utils/authRedirects';
+import { createSupportService } from '../src/services/supportService';
+import {
+  isThreadUnreadForUser,
+  isThreadUnreadForTeam,
+  SupportThread,
+} from '../src/types/support';
 
 // Lightweight in-memory localStorage mock for Node test runner isolation
 const mockStore = new Map<string, string>();
@@ -2064,5 +2075,627 @@ test('Scenario 26: fetchCommunityPyqsWithStatus performs bounded single retry on
   assert.deepEqual(resD.papers, []);
   assert.ok(resD.error);
   assert.match(resD.error.message, /Network timeout/i);
+});
+
+test('Scenario 27: M1-M3 SQL migrations, Stage 0 preflight, Edge Functions, and rollback contracts enforce strict invariants', () => {
+  const thisDir = path.dirname(fileURLToPath(import.meta.url));
+  const readSql = (rel: string) => fs.readFileSync(path.resolve(thisDir, rel), 'utf8');
+
+  const m1Sql = readSql('../supabase/migrations/20261204_01_revision_queue_and_reporting.sql');
+  const m2Sql = readSql('../supabase/migrations/20261204_02_quota_hash_verification_and_guard.sql');
+  const m3Sql = readSql('../supabase/migrations/20261204_03_paper_requests_and_storage_cleanup_queue.sql');
+  const auditSql = readSql('../supabase/verification/audit_and_concurrency_checks.sql');
+  const rollbackSql = readSql('../supabase/verification/rollback_m3_m2_m1.sql');
+  const verifyEdgeTs = readSql('../supabase/functions/verify-and-credit-upload/index.ts');
+  const cleanupEdgeTs = readSql('../supabase/functions/cleanup-orphaned-storage/index.ts');
+
+  // M1 & M3 validate_and_normalize_revision_item enforce strict positive integer ^[1-9][0-9]*$ and reject invalid numbers with 22023
+  for (const [label, sql] of [
+    ['M1', m1Sql],
+    ['M3', m3Sql],
+    ['Rollback M3->M1', rollbackSql],
+  ] as const) {
+    assert.match(sql, /v_page_txt !~ '\^\[1-9\]\[0-9\]\*\$'/, `${label} must enforce strict integer regex on pageNumber`);
+    assert.match(sql, /USING ERRCODE = '22023'/, `${label} must raise SQLSTATE 22023 for invalid pageNumber`);
+  }
+
+  // M1 preflight & Stage 0 block incompatible non-jsonb study_projects.revision_items before UPDATE/jsonb_typeof
+  assert.match(m1Sql, /v_rev_col_data_type IS DISTINCT FROM 'jsonb'/);
+  assert.match(auditSql, /STAGE 0 GATE FAIL.*revision_items/s);
+
+  // M2 credits +10 downloads per 2 verified unique PDFs & revokes direct table/quota mutation from anon/authenticated
+  assert.match(m2Sql, /uploads_completed = COALESCE\(v_quota\.uploads_completed, 0\) \+ 1/);
+  assert.match(m2Sql, /REVOKE ALL ON FUNCTION public\.credit_verified_upload_quota\(uuid, uuid, text, text, text\) FROM PUBLIC, anon, authenticated;/);
+
+  // M3 binds upload leases to p_upload_attempt_id and uses SECURITY DEFINER SET search_path = ''
+  assert.match(m3Sql, /CREATE OR REPLACE FUNCTION public\.register_storage_cleanup_candidates\([\s\S]*p_upload_attempt_id uuid/);
+  assert.match(m3Sql, /v_existing\.upload_attempt_id IS DISTINCT FROM p_upload_attempt_id/);
+
+  // Rollback executes strictly in M3 -> M2 -> M1 order
+  const idx16_1 = rollbackSql.indexOf('SECTION 16.1: Rollback M3');
+  const idx16_2 = rollbackSql.indexOf('SECTION 16.2: Rollback M2');
+  const idx16_3 = rollbackSql.indexOf('SECTION 16.3: Rollback M1');
+  assert.ok(idx16_1 !== -1 && idx16_2 !== -1 && idx16_3 !== -1, 'Rollback sections 16.1, 16.2, 16.3 must exist');
+  assert.ok(idx16_1 < idx16_2 && idx16_2 < idx16_3, 'Rollback must run strictly in M3 -> M2 -> M1 order');
+
+  // Edge Functions fail closed without bypassing SQL verification or unreferenced checks
+  assert.match(verifyEdgeTs, /verify_community_pyq_storage_ownership/);
+  assert.match(verifyEdgeTs, /validatePdfStructure/);
+  assert.match(cleanupEdgeTs, /claim_and_lock_unreferenced_cleanups/);
+  assert.match(cleanupEdgeTs, /mark_storage_cleanup_result/);
+});
+
+test('Scenario 28: paperRequestService enforces 6-arg RPC filter contract, duplicate detection, and p_upload_attempt_id lease registration', async () => {
+  const { createPaperRequestService } = await import('../src/services/paperRequestService');
+  const rpcCalls: Array<{ fn: string; args: Record<string, unknown> | undefined }> = [];
+
+  const svc = createPaperRequestService({
+    rpc: async (fn, args) => {
+      rpcCalls.push({ fn, args });
+      if (fn === 'get_public_paper_requests') {
+        return {
+          data: [
+            {
+              id: 'req-1',
+              requester_display_name: 'Aarav',
+              exam_board: 'CBSE',
+              grade: 'Class 12',
+              subject: 'Physics',
+              year: 2025,
+              exam_type: 'Board',
+              session_or_shift: 'Set 1',
+              set_code: '55/1/1',
+              exam_notes: 'Include compartment paper',
+              upvote_count: 4,
+              status: 'open',
+              fulfilled_paper_id: null,
+              created_at: '2026-12-01T10:00:00Z',
+            },
+          ],
+          error: null,
+        };
+      }
+      if (fn === 'create_paper_request') {
+        return {
+          data: { duplicate: true, existingRequestId: 'req-1', status: 'open' },
+          error: null,
+        };
+      }
+      if (fn === 'register_storage_cleanup_candidates') {
+        return { data: { registered: true }, error: null };
+      }
+      return { data: null, error: null };
+    },
+  });
+
+  const listRes = await svc.listPublicRequests({
+    board: 'CBSE',
+    grade: 'Class 12',
+    subject: 'Physics',
+    status: 'open',
+    limit: 20,
+    offset: 0,
+  });
+  assert.equal(listRes.error, null);
+  assert.equal(listRes.requests.length, 1);
+  assert.deepEqual(Object.keys(rpcCalls[0].args || {}), [
+    'p_board',
+    'p_grade',
+    'p_subject',
+    'p_status',
+    'p_limit',
+    'p_offset',
+  ]);
+
+  const dupRes = await svc.createRequest({
+    examBoard: 'CBSE',
+    grade: 'Class 12',
+    subject: 'Physics',
+    year: 2025,
+  });
+  assert.equal(dupRes.created, false);
+  assert.equal(dupRes.duplicate, true);
+  assert.equal(dupRes.existingRequestId, 'req-1');
+
+  const leaseRes = await svc.registerCleanupCandidates(
+    'community-pyqs',
+    ['user-a/sample.pdf'],
+    15,
+    '11111111-1111-4111-8111-111111111111'
+  );
+  assert.equal(leaseRes.error, null);
+  assert.equal(leaseRes.attemptId, '11111111-1111-4111-8111-111111111111');
+  const regCall = rpcCalls.find((c) => c.fn === 'register_storage_cleanup_candidates');
+  assert.equal(regCall?.args?.p_upload_attempt_id, '11111111-1111-4111-8111-111111111111');
+});
+
+test('Scenario 29: workspaceService deletes note attachments DB-first and validates revision item pageNumber integers strictly', async () => {
+  const deletedStoragePaths: string[] = [];
+  let failDbUpdate = true;
+  const dbProjects: any[] = [];
+
+  const mockDb: any = {
+    getCurrentUserId: async () => 'user-db-first',
+    uploadNotePageFile: async (params: any) => ({
+      path: `${params.userId}/project-notes/${params.projectId}_${params.attachmentId}/${params.fileName}`,
+      bucket: 'app-files',
+      error: null,
+    }),
+    deleteNotePageFile: async (storagePath: string) => {
+      deletedStoragePaths.push(storagePath);
+      return true;
+    },
+    loadProjectsWithStatus: async () => ({ projects: [...dbProjects], synced: true }),
+    loadQuickCapturesWithStatus: async () => ({ captures: [], synced: true }),
+    createProjectWithStatus: async (project: any) => {
+      dbProjects.push(project);
+      return { project, error: null };
+    },
+    updateProjectWithStatus: async (id: string, updates: any) => {
+      if (failDbUpdate) {
+        return { success: false, error: new Error('DB update rejected before storage cleanup') };
+      }
+      const idx = dbProjects.findIndex((p) => p.id === id);
+      if (idx !== -1) dbProjects[idx] = { ...dbProjects[idx], ...updates };
+      return { success: true, error: null };
+    },
+    updateProject: async () => true,
+    deleteProject: async () => true,
+    createQuickCaptureWithStatus: async (item: any) => ({ item, error: null }),
+    updateQuickCapture: async () => true,
+    deleteQuickCapture: async () => true,
+    createNoteWithStatus: async () => ({ success: true, error: null }),
+    deleteNote: async () => true,
+  };
+
+  const ws = createWorkspaceService(mockDb);
+  ws.setStorageScope('user');
+
+  // Seed project & note attachment while DB updates succeed
+  failDbUpdate = false;
+  const proj = (await ws.createProjectAsync({ title: 'DB-First Test Project', color: 'cyan' })).project!;
+  const attRes = await ws.addProjectNoteAttachmentAsync(proj.id, {
+    title: 'Formula Sheet',
+    files: [{ blob: new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }), fileName: 'formulas.pdf', mimeType: 'application/pdf' }],
+  });
+  assert.equal(attRes.error, null);
+  assert.ok(attRes.attachment);
+
+  // When DB update fails during attachment deletion, Storage MUST NOT be touched
+  failDbUpdate = true;
+  const abortedDel = await ws.deleteProjectNoteAttachmentAsync(proj.id, attRes.attachment.id);
+  assert.equal(abortedDel.success, false);
+  assert.match(String(abortedDel.error?.message || ''), /DB update rejected/);
+  assert.equal(deletedStoragePaths.length, 0);
+
+  // Once DB update succeeds, attachment disappears from project and storage cleanup runs
+  failDbUpdate = false;
+  const okDel = await ws.deleteProjectNoteAttachmentAsync(proj.id, attRes.attachment.id);
+  assert.equal(okDel.success, true);
+  assert.equal(deletedStoragePaths.length, 1);
+
+  // Strict pageNumber integer checks on upsertRevisionItemAsync (guest scope isolates storage tests cleanly)
+  ws.setStorageScope('guest');
+  const guestProj = (await ws.createProjectAsync({ title: 'Revision Validation Project', color: 'cyan' })).project!;
+
+  for (const invalidPage of [1.5, 0, -2, 5001, Number.NaN]) {
+    const invalidRes = await ws.upsertRevisionItemAsync(guestProj.id, {
+      sourceType: 'omr_revisit',
+      paperId: 'paper-1',
+      paperTitle: 'Physics Mock',
+      questionLabel: 'Q7',
+      pageNumber: invalidPage,
+    });
+    assert.equal(invalidRes.item, null);
+    assert.match(String(invalidRes.error?.message || ''), /positive integer between 1 and 5000/i);
+  }
+
+  const validRes = await ws.upsertRevisionItemAsync(guestProj.id, {
+    sourceType: 'omr_revisit',
+    paperId: 'paper-1',
+    paperTitle: 'Physics Mock',
+    questionLabel: 'Q7',
+    pageNumber: 12,
+  });
+  assert.equal(validRes.error, null);
+  assert.equal(validRes.item?.pageNumber, 12);
+});
+
+test('Scenario 30: solveSessionService preserves wall-clock countdown, quarantines corrupted JSON, and detects single-tab sync fallback', async () => {
+  const {
+    createInitialSolveSession,
+    computeRemainingSeconds,
+    detectSolveSyncMode,
+    solveSessionService,
+  } = await import('../src/services/solveSessionService');
+
+  solveSessionService.clearInMemoryForTest();
+
+  // Wall-clock timer accuracy across running, paused, and ended states
+  const session = createInitialSolveSession({
+    paperId: 'solve-p1',
+    paperTitle: 'Chemistry Final',
+    userScopeId: 'guest',
+    durationMinutes: 60,
+    questionCount: 30,
+  });
+  const baseNow = session.startedAtMs;
+  assert.equal(computeRemainingSeconds(session, baseNow + 90_000), 3510);
+
+  const paused = { ...session, isPaused: true, remainingSecAtPause: 3510, deadlineMs: null };
+  assert.equal(computeRemainingSeconds(paused, baseNow + 600_000), 3510);
+
+  const ended = { ...paused, isEnded: true };
+  assert.equal(computeRemainingSeconds(ended, baseNow + 600_000), 0);
+
+  // Corrupted localStorage JSON gets quarantined instead of crashing
+  localStorage.setItem('studify_solve_sessions_v1_guest', '{corrupted_json');
+  const recovered = await solveSessionService.getSession('solve-p1', 'guest');
+  assert.equal(recovered.session, null);
+  assert.match(String(recovered.quarantinedNotice || ''), /quarantined/i);
+  const hasQuarantineKey = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).some((k) =>
+    String(k).startsWith('studify_solve_quarantine_v1_guest_')
+  );
+  assert.equal(hasQuarantineKey, true);
+
+  // Node environment without navigator.locks & indexedDB cleanly resolves to single_tab mode
+  assert.equal(detectSolveSyncMode(), 'single_tab');
+});
+
+test('Scenario 31: downloadQuotaService enforces server-verified +10 unlock per 2 unique PDFs without direct table upsert fallback', async () => {
+  const { downloadQuotaService } = await import('../src/services/downloadQuotaService');
+  const thisDir = path.dirname(fileURLToPath(import.meta.url));
+  const quotaSrc = fs.readFileSync(path.resolve(thisDir, '../src/services/downloadQuotaService.ts'), 'utf8');
+
+  assert.equal(quotaSrc.includes('.upsert('), false, 'downloadQuotaService must never contain a direct table .upsert() fallback');
+
+  // Upload 1: unique PDF #1 -> uploads_completed = 1, current_cycle_uploads = 1, unlocked = false
+  const firstCredit = await downloadQuotaService.creditUploadedPdfQuota(
+    '11111111-1111-4111-8111-111111111111',
+    {
+      activeUserId: 'user-a',
+      skipQueueOnFailure: true,
+      invokeFn: async () => ({
+        data: {
+          credited: true,
+          unlocked: false,
+          quota: {
+            identifier: 'user:user-a',
+            user_id: 'user-a',
+            visitor_id: 'v-a',
+            downloads_used: 0,
+            downloads_allowed: 10,
+            uploads_completed: 1,
+            current_cycle_uploads: 1,
+            upload_hashes: ['hash-1'],
+            download_history: [],
+          },
+        },
+        error: null,
+      }),
+    }
+  );
+  assert.equal(firstCredit.success, true);
+  assert.equal(firstCredit.credited, true);
+  assert.equal(firstCredit.unlocked, false);
+  assert.equal(firstCredit.currentCycleUploads, 1);
+  assert.equal(firstCredit.quota.downloadsAllowed, 10);
+
+  // Upload 2: unique PDF #2 -> uploads_completed = 2, current_cycle_uploads resets to 0, downloads_allowed = 20 (+10)
+  const secondCredit = await downloadQuotaService.creditUploadedPdfQuota(
+    '22222222-2222-4222-8222-222222222222',
+    {
+      activeUserId: 'user-a',
+      skipQueueOnFailure: true,
+      invokeFn: async () => ({
+        data: {
+          credited: true,
+          unlocked: true,
+          quota: {
+            identifier: 'user:user-a',
+            user_id: 'user-a',
+            visitor_id: 'v-a',
+            downloads_used: 0,
+            downloads_allowed: 20,
+            uploads_completed: 2,
+            current_cycle_uploads: 0,
+            upload_hashes: ['hash-1', 'hash-2'],
+            download_history: [],
+          },
+        },
+        error: null,
+      }),
+    }
+  );
+  assert.equal(secondCredit.success, true);
+  assert.equal(secondCredit.unlocked, true);
+  assert.equal(secondCredit.currentCycleUploads, 0);
+  assert.equal(secondCredit.quota.downloadsAllowed, 20);
+
+  // Duplicate SHA-256 rejection returns duplicateHash: true cleanly
+  const dupCredit = await downloadQuotaService.creditUploadedPdfQuota(
+    '33333333-3333-4333-8333-333333333333',
+    {
+      activeUserId: 'user-a',
+      skipQueueOnFailure: true,
+      invokeFn: async () => ({
+        data: {
+          credited: false,
+          duplicateHash: true,
+          unlocked: false,
+          quota: {
+            identifier: 'user:user-a',
+            user_id: 'user-a',
+            visitor_id: 'v-a',
+            downloads_used: 0,
+            downloads_allowed: 20,
+            uploads_completed: 2,
+            current_cycle_uploads: 0,
+            upload_hashes: ['hash-1', 'hash-2'],
+            download_history: [],
+          },
+        },
+        error: null,
+      }),
+    }
+  );
+  assert.equal(dupCredit.success, false);
+  assert.equal(dupCredit.duplicateHash, true);
+  assert.match(dupCredit.error || '', /Duplicate upload/i);
+});
+
+// ============================================================================
+// Password Recovery Redirect Validation, Support Service & SQL Security Contracts
+// ============================================================================
+test('Password recovery URL validation rejects missing/preview hosts in production and isolates dev/preview', () => {
+  const missingProd = resolvePasswordResetRedirectUrl({
+    isDevBuild: false,
+    hostname: 'studify.edu',
+    origin: 'https://studify.edu',
+    publicSiteUrl: '',
+  });
+  assert.equal(missingProd.ok, false);
+
+  const previewAsProd = validateProductionSiteOrigin(
+    'https://ais-dev-xtexahe5kjxn2tglmrbqut-8077503488.asia-northeast1.run.app'
+  );
+  assert.equal(previewAsProd.ok, false);
+
+  const preAsProd = resolvePasswordResetRedirectUrl({
+    isDevBuild: false,
+    hostname: 'studify.edu',
+    origin: 'https://studify.edu',
+    publicSiteUrl: 'https://ais-pre-xtexahe5kjxn2tglmrbqut-8077503488.asia-northeast1.run.app',
+  });
+  assert.equal(preAsProd.ok, false);
+
+  const httpProd = validateProductionSiteOrigin('http://studify.edu');
+  assert.equal(httpProd.ok, false);
+
+  const validProd = resolvePasswordResetRedirectUrl({
+    isDevBuild: false,
+    hostname: 'studify.edu',
+    origin: 'https://studify.edu',
+    publicSiteUrl: 'https://studify.edu/some-path/',
+  });
+  assert.deepEqual(validProd, {
+    ok: true,
+    redirectTo: 'https://studify.edu/reset-password',
+    environment: 'production',
+  });
+
+  const devPreview = resolvePasswordResetRedirectUrl({
+    isDevBuild: true,
+    hostname: 'ais-dev-xtexahe5kjxn2tglmrbqut-8077503488.asia-northeast1.run.app',
+    origin: 'https://ais-dev-xtexahe5kjxn2tglmrbqut-8077503488.asia-northeast1.run.app',
+    publicSiteUrl: '',
+  });
+  assert.deepEqual(devPreview, {
+    ok: true,
+    redirectTo: 'https://ais-dev-xtexahe5kjxn2tglmrbqut-8077503488.asia-northeast1.run.app/reset-password',
+    environment: 'dev_preview',
+  });
+
+  const recoveryParsed = inspectRecoveryUrlState(
+    '/reset-password',
+    '',
+    '#access_token=tok&type=recovery'
+  );
+  assert.equal(recoveryParsed.isResetRoute, true);
+  assert.equal(recoveryParsed.hasRecoveryToken, true);
+  assert.equal(recoveryParsed.errorCode, null);
+
+  const expiredParsed = inspectRecoveryUrlState(
+    '/reset-password',
+    '',
+    '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'
+  );
+  assert.equal(expiredParsed.errorCode, 'otp_expired');
+  assert.match(expiredParsed.errorDescription || '', /invalid or has expired/i);
+});
+
+test('supportService validates inputs, sends exact RPC args, normalizes rate-limit errors, and tracks unread status', async () => {
+  const rpcCalls: Array<{ fn: string; params: Record<string, any> }> = [];
+  const fakeThread: SupportThread = {
+    id: '11111111-1111-4111-8111-111111111111',
+    user_id: 'user-1',
+    user_email: 'student@example.com',
+    user_name: 'Student',
+    subject: 'Quota unlock question',
+    category: 'account_quota',
+    status: 'open',
+    last_message_preview: 'Hello team',
+    last_message_sender_role: 'user',
+    last_message_at: '2026-12-16T02:00:00.000Z',
+    user_last_read_at: '2026-12-16T02:00:00.000Z',
+    team_last_read_at: null,
+    created_at: '2026-12-16T02:00:00.000Z',
+    updated_at: '2026-12-16T02:00:00.000Z',
+    resolved_at: null,
+  };
+
+  let nextRpcError: any = null;
+  const mockClient = {
+    rpc: async (fn: string, params: Record<string, any>) => {
+      rpcCalls.push({ fn, params });
+      if (nextRpcError) {
+        const err = nextRpcError;
+        nextRpcError = null;
+        return { data: null, error: err };
+      }
+      if (fn === 'create_support_thread' || fn === 'post_support_message') {
+        return {
+          data: {
+            thread: fakeThread,
+            message: {
+              id: 'msg-1',
+              thread_id: fakeThread.id,
+              sender_id: 'user-1',
+              sender_role: params.p_as_team ? 'team' : 'user',
+              sender_name: params.p_as_team ? 'Studify Team' : 'Student',
+              body: params.p_body,
+              created_at: '2026-12-16T02:01:00.000Z',
+            },
+          },
+          error: null,
+        };
+      }
+      return { data: { thread: fakeThread }, error: null };
+    },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          order: async () => ({ data: [], error: null }),
+        }),
+        order: async () => ({ data: [], error: null }),
+      }),
+    }),
+  };
+
+  const svc = createSupportService(mockClient);
+
+  await assert.rejects(
+    () => svc.createThread({ subject: 'Hi', category: 'general', body: 'Hello' }),
+    /3 and 140/
+  );
+  await assert.rejects(
+    () => svc.createThread({ subject: 'Valid subject', category: 'general', body: '   ' }),
+    /1 and 4000/
+  );
+
+  await svc.createThread({
+    subject: '  Quota   unlock question  ',
+    category: 'account_quota',
+    body: '  Hello team  ',
+  });
+  assert.deepEqual(rpcCalls[0], {
+    fn: 'create_support_thread',
+    params: {
+      p_subject: 'Quota unlock question',
+      p_category: 'account_quota',
+      p_body: 'Hello team',
+    },
+  });
+
+  await svc.postMessage({
+    threadId: fakeThread.id,
+    body: 'Official response',
+    asTeam: true,
+    nextStatus: 'awaiting_user',
+  });
+  assert.deepEqual(rpcCalls[1], {
+    fn: 'post_support_message',
+    params: {
+      p_thread_id: fakeThread.id,
+      p_body: 'Official response',
+      p_as_team: true,
+      p_next_status: 'awaiting_user',
+    },
+  });
+
+  await svc.markThreadRead(fakeThread.id, 'team');
+  assert.deepEqual(rpcCalls[2], {
+    fn: 'mark_support_thread_read',
+    params: {
+      p_thread_id: fakeThread.id,
+      p_reader_scope: 'team',
+    },
+  });
+
+  nextRpcError = { code: '42901', message: 'You are sending messages too quickly.' };
+  await assert.rejects(
+    () => svc.postMessage({ threadId: fakeThread.id, body: 'Burst message' }),
+    /too quickly/i
+  );
+
+  // Unread detection for user and team
+  assert.equal(isThreadUnreadForTeam(fakeThread), true);
+  assert.equal(isThreadUnreadForUser(fakeThread), false);
+
+  const teamRepliedUnreadForUser: SupportThread = {
+    ...fakeThread,
+    last_message_sender_role: 'team',
+    last_message_at: '2026-12-16T02:05:00.000Z',
+    team_last_read_at: '2026-12-16T02:05:00.000Z',
+  };
+  assert.equal(isThreadUnreadForUser(teamRepliedUnreadForUser), true);
+  assert.equal(isThreadUnreadForTeam(teamRepliedUnreadForUser), false);
+});
+
+test('SQL migration & AuthContext enforce exact security contracts (RLS separation, bigint locks, scope:local signOut)', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const rootDir = path.resolve(path.dirname(__filename), '..');
+
+  const migrationSql = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/20261216_01_support_threads_and_team_messaging.sql'),
+    'utf8'
+  );
+  const verificationSql = fs.readFileSync(
+    path.join(rootDir, 'supabase/verification/support_threads_security_checks.sql'),
+    'utf8'
+  );
+  const authContextTs = fs.readFileSync(
+    path.join(rootDir, 'src/context/AuthContext.tsx'),
+    'utf8'
+  );
+  const forgotPageTs = fs.readFileSync(
+    path.join(rootDir, 'src/pages/ForgotPasswordPage.tsx'),
+    'utf8'
+  );
+
+  // 1. No zero-arg is_admin() or is_studify_owner() calls inside the new migration
+  assert.equal(/\bpublic\.is_admin\(\s*\)/.test(migrationSql), false);
+  assert.equal(/\bpublic\.is_studify_owner\(\s*\)/.test(migrationSql), false);
+  assert.match(migrationSql, /public\.is_admin\(\(SELECT auth\.uid\(\)\)\)/);
+  assert.match(migrationSql, /public\.is_studify_owner\(\(SELECT auth\.uid\(\)\)\)/);
+
+  // 2. Two explicitly separate SELECT policies (direct user_id on threads, EXISTS join on messages)
+  assert.match(migrationSql, /CREATE POLICY "support_threads_select_owner_or_team"/);
+  assert.match(migrationSql, /CREATE POLICY "support_messages_select_thread_owner_or_team"/);
+  assert.match(migrationSql, /EXISTS\s*\(\s*SELECT 1\s+FROM public\.support_threads t\s+WHERE t\.id = support_messages\.thread_id\s+AND t\.user_id = \(SELECT auth\.uid\(\)\)/);
+
+  // 3. Direct table write lockdown + SECURITY DEFINER / search_path='' / GRANT EXECUTE TO authenticated
+  assert.match(migrationSql, /REVOKE ALL ON TABLE public\.support_threads FROM PUBLIC, anon, authenticated;/);
+  assert.match(migrationSql, /GRANT SELECT ON TABLE public\.support_threads TO authenticated;/);
+  assert.match(migrationSql, /REVOKE ALL ON FUNCTION public\.create_support_thread\(text, text, text\) FROM PUBLIC, anon;/);
+  assert.match(migrationSql, /GRANT EXECUTE ON FUNCTION public\.create_support_thread\(text, text, text\) TO authenticated;/);
+  assert.match(migrationSql, /REVOKE ALL ON FUNCTION public\.mark_support_thread_read\(uuid, text\) FROM PUBLIC, anon;/);
+  assert.match(migrationSql, /GRANT EXECUTE ON FUNCTION public\.mark_support_thread_read\(uuid, text\) TO authenticated;/);
+
+  // 4. Valid PostgreSQL bigint advisory lock construction via hashtextextended
+  assert.match(migrationSql, /pg_catalog\.pg_advisory_xact_lock\(\s*pg_catalog\.hashtextextended\('support_create:' \|\| v_uid::text, 0\)\s*\)/);
+  assert.match(migrationSql, /pg_catalog\.pg_advisory_xact_lock\(\s*pg_catalog\.hashtextextended\('support_reply:' \|\| v_uid::text, 0\)\s*\)/);
+
+  // 5. Verification suite covers all 9 security checks & rollback
+  assert.match(verificationSql, /ROLLBACK;/);
+  assert.match(verificationSql, /support_threads_select_owner_or_team|SELECT COUNT\(\*\)/);
+  assert.match(verificationSql, /SQLSTATE '42901'/);
+
+  // 6. AuthContext uses local-scoped signOut on recovery cancel & PASSWORD_RECOVERY event
+  assert.match(authContextTs, /supabase\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+  assert.match(authContextTs, /event === 'PASSWORD_RECOVERY'/);
+
+  // 7. ForgotPasswordPage recovery reset form does not hardcode a 6-char password minimum
+  assert.equal(/newPassword\.length\s*<\s*6/.test(forgotPageTs), false);
 });
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Zap, X, Check, Tag, Sparkles, BookOpen, HelpCircle, Loader2, AlertCircle, FileText, FolderPlus } from 'lucide-react';
+import { StickyNote, X, Check, Tag, BookOpen, HelpCircle, Loader2, AlertCircle, FileText, FolderPlus } from 'lucide-react';
 import { QuickCaptureType, StudyProject } from '../../types/workspace';
 import { workspaceService } from '../../services/workspaceService';
 
@@ -121,7 +121,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
 
     const targetProjectId = selectedProjectId || projects[0]?.id;
     if (!targetProjectId) {
-      setSaveError('Create a Study Project first before saving a Quick Capture.');
+      setSaveError('Create a Study Project first before saving a Quick Note.');
       return;
     }
 
@@ -168,18 +168,18 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-capture-title"
-        className="w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)]"
+        className="w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)] animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-orange-bg)] text-[var(--color-orange)] border border-[var(--color-orange)]/30 flex items-center justify-center">
-              <Zap className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 flex items-center justify-center">
+              <StickyNote className="w-4 h-4" />
             </div>
             <div>
               <h3 id="quick-capture-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                Quick Capture
+                Quick Note
               </h3>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 Save notes, formulas, or exam reminders inside a project
@@ -198,7 +198,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
 
         {projects.length === 0 ? (
           <div className="p-6 text-center space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-[var(--accent-purple-bg)] border border-[var(--color-purple)]/30 text-[var(--color-purple)] flex items-center justify-center mx-auto">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] flex items-center justify-center mx-auto">
               <FolderPlus className="w-5 h-5" />
             </div>
             <div className="space-y-1">
@@ -206,7 +206,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
                 Create a Project First
               </h4>
               <p className="text-xs text-[var(--text-secondary)] max-w-xs mx-auto leading-relaxed">
-                Quick Capture saves directly inside a Study Project. Create your first project workspace to organize captures and notes.
+                Quick Note saves directly inside a Study Project. Create your first project workspace to organize your notes.
               </p>
             </div>
             <div className="flex items-center justify-center gap-2 pt-2">
@@ -240,10 +240,10 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
               </div>
             )}
 
-            {/* Capture Type Selector */}
+            {/* Note Type Selector */}
             <div className="grid grid-cols-4 gap-2">
               {[
-                { id: 'thought' as const, label: 'Thought', icon: Sparkles },
+                { id: 'thought' as const, label: 'Note', icon: StickyNote },
                 { id: 'formula' as const, label: 'Formula', icon: BookOpen },
                 { id: 'doubt' as const, label: 'Doubt', icon: HelpCircle },
                 { id: 'resource' as const, label: 'Link', icon: Tag },
@@ -410,7 +410,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
                   ) : (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      <span>Save Capture</span>
+                      <span>Save Note</span>
                     </>
                   )}
                 </button>

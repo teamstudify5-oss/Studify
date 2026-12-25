@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient.js';
 import { getVisitorId } from './appFeedbackService';
+import { durableQueueStore, PendingQuotaCreditJob } from './durableQueueStore';
 
 export interface DownloadHistoryItem {
   paperId: string;
@@ -407,23 +408,6 @@ export const downloadQuotaService = {
       } catch {
         // ignore
       }
-      Promise.resolve(
-        supabase
-          .from('user_download_quotas')
-          .upsert(
-            {
-              identifier: quota.identifier,
-              user_id: activeUser.id,
-              visitor_id: quota.visitorId,
-              downloads_used: newDownloadsUsed,
-              downloads_allowed: quota.downloadsAllowed,
-              download_history: newHistory,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'identifier' }
-          )
-      ).catch(() => {});
-
       return { success: true, quota: updatedQuota };
     }
 
@@ -522,121 +506,221 @@ export const downloadQuotaService = {
   },
 
   /**
-   * Record a successful unique PDF upload contribution (authenticated users).
-   * When 2 uploads are completed, unlocks 10 more downloads!
+   * Server-verified PDF upload credit via `verify-and-credit-upload` Edge Function.
+   * Transient failures are queued in `durableQueueStore` with exponential backoff (10s -> 30s -> 2m -> 10m).
+   */
+  async creditUploadedPdfQuota(
+    paperId: string,
+    options?: {
+      invokeFn?: (fnName: string, args: { body: { paperId: string } }) => Promise<{ data: any; error: any }>;
+      activeUserId?: string | null;
+      skipQueueOnFailure?: boolean;
+    }
+  ): Promise<{
+    success: boolean;
+    credited: boolean;
+    alreadyCredited: boolean;
+    duplicateHash: boolean;
+    unlocked: boolean;
+    queuedForRetry: boolean;
+    ineligible: boolean;
+    currentCycleUploads: number;
+    quota: DownloadQuota;
+    error?: string;
+  }> {
+    const activeUserId =
+      options?.activeUserId !== undefined ? options.activeUserId : (await this.getActiveUser()).id;
+    const quota = await this.getQuota();
+
+    if (!activeUserId) {
+      return {
+        success: false,
+        credited: false,
+        alreadyCredited: false,
+        duplicateHash: false,
+        unlocked: false,
+        queuedForRetry: false,
+        ineligible: true,
+        currentCycleUploads: quota.currentCycleUploads,
+        quota,
+        error: 'Sign in required to receive upload download credits.',
+      };
+    }
+
+    if (!paperId || !/^[0-9a-f-]{36}$/i.test(paperId)) {
+      return {
+        success: false,
+        credited: false,
+        alreadyCredited: false,
+        duplicateHash: false,
+        unlocked: false,
+        queuedForRetry: false,
+        ineligible: true,
+        currentCycleUploads: quota.currentCycleUploads,
+        quota,
+        error: 'A valid saved paper UUID is required for server verification.',
+      };
+    }
+
+    const invoker =
+      options?.invokeFn ||
+      ((fnName: string, args: { body: { paperId: string } }) => supabase.functions.invoke(fnName, args));
+
+    try {
+      const { data, error } = await invoker('verify-and-credit-upload', { body: { paperId } });
+
+      if (error || data?.error) {
+        const parsedErrorMsg = String(data?.error || error?.message || 'Verification service error');
+        const statusCode = Number((error as any)?.context?.status ?? (error as any)?.status ?? 0);
+        const ineligible = data?.eligible === false || statusCode === 422 || statusCode === 400 || statusCode === 403 || statusCode === 404;
+
+        if (ineligible) {
+          await durableQueueStore.removeQuotaCredit(paperId).catch(() => undefined);
+          return {
+            success: false,
+            credited: false,
+            alreadyCredited: false,
+            duplicateHash: false,
+            unlocked: false,
+            queuedForRetry: false,
+            ineligible: true,
+            currentCycleUploads: quota.currentCycleUploads,
+            quota,
+            error: parsedErrorMsg,
+          };
+        }
+
+        if (!options?.skipQueueOnFailure) {
+          await durableQueueStore.enqueueQuotaCredit(paperId, activeUserId, parsedErrorMsg);
+        }
+        return {
+          success: false,
+          credited: false,
+          alreadyCredited: false,
+          duplicateHash: false,
+          unlocked: false,
+          queuedForRetry: !options?.skipQueueOnFailure,
+          ineligible: false,
+          currentCycleUploads: quota.currentCycleUploads,
+          quota,
+          error: `${parsedErrorMsg} Your upload is saved and credit verification will retry automatically.`,
+        };
+      }
+
+      await durableQueueStore.removeQuotaCredit(paperId).catch(() => undefined);
+      const updatedQuota = data?.quota
+        ? mapRowToQuota(data.quota, `user:${activeUserId}`, activeUserId, quota.visitorId)
+        : quota;
+      try {
+        localStorage.setItem(`${STORAGE_QUOTA_KEY}_${updatedQuota.identifier}`, JSON.stringify(updatedQuota));
+      } catch {
+        // ignore
+      }
+
+      if (data?.duplicateHash) {
+        return {
+          success: false,
+          credited: false,
+          alreadyCredited: false,
+          duplicateHash: true,
+          unlocked: false,
+          queuedForRetry: false,
+          ineligible: false,
+          currentCycleUploads: updatedQuota.currentCycleUploads,
+          quota: updatedQuota,
+          error: 'Duplicate upload: You have already contributed this exact PDF document previously.',
+        };
+      }
+
+      return {
+        success: true,
+        credited: Boolean(data?.credited),
+        alreadyCredited: Boolean(data?.alreadyCredited),
+        duplicateHash: false,
+        unlocked: Boolean(data?.unlocked),
+        queuedForRetry: false,
+        ineligible: false,
+        currentCycleUploads: updatedQuota.currentCycleUploads,
+        quota: updatedQuota,
+      };
+    } catch (err: any) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      if (!options?.skipQueueOnFailure) {
+        await durableQueueStore.enqueueQuotaCredit(paperId, activeUserId, errMsg);
+      }
+      return {
+        success: false,
+        credited: false,
+        alreadyCredited: false,
+        duplicateHash: false,
+        unlocked: false,
+        queuedForRetry: !options?.skipQueueOnFailure,
+        ineligible: false,
+        currentCycleUploads: quota.currentCycleUploads,
+        quota,
+        error: `${errMsg} Your upload is saved and credit verification will retry automatically.`,
+      };
+    }
+  },
+
+  async getPendingQuotaCredits(): Promise<PendingQuotaCreditJob[]> {
+    const activeUser = await this.getActiveUser();
+    if (!activeUser.id) return [];
+    return durableQueueStore.listQuotaCredits(activeUser.id);
+  },
+
+  async flushPendingQuotaCredits(options?: {
+    force?: boolean;
+    invokeFn?: (fnName: string, args: { body: { paperId: string } }) => Promise<{ data: any; error: any }>;
+  }): Promise<{ processed: number; succeeded: number; remaining: number }> {
+    const activeUser = await this.getActiveUser();
+    if (!activeUser.id) return { processed: 0, succeeded: 0, remaining: 0 };
+
+    const jobs = await durableQueueStore.listQuotaCredits(activeUser.id);
+    const now = Date.now();
+    let processed = 0;
+    let succeeded = 0;
+
+    for (const job of jobs) {
+      if (!options?.force && job.nextAttemptAt > now) {
+        continue;
+      }
+      processed += 1;
+      const res = await this.creditUploadedPdfQuota(job.paperId, {
+        activeUserId: activeUser.id,
+        invokeFn: options?.invokeFn,
+      });
+      if (res.success || res.ineligible || res.duplicateHash) {
+        succeeded += 1;
+      }
+    }
+
+    const remaining = (await durableQueueStore.listQuotaCredits(activeUser.id)).length;
+    return { processed, succeeded, remaining };
+  },
+
+  /**
+   * Delegates PDF upload crediting exclusively to server-side SHA-256 verification.
    */
   async recordPdfContribution(
-    fileHash: string,
-    _paperId: string
+    _fileHash: string,
+    paperId: string
   ): Promise<{
     success: boolean;
     unlocked: boolean;
     currentCycleUploads: number;
     quota: DownloadQuota;
+    queuedForRetry?: boolean;
     error?: string;
   }> {
-    const activeUser = await this.getActiveUser();
-    const quota = await this.getQuota();
-
-    if (quota.uploadHashes.includes(fileHash)) {
-      return {
-        success: false,
-        unlocked: false,
-        currentCycleUploads: quota.currentCycleUploads,
-        quota,
-        error: 'Duplicate upload: You have already contributed this exact PDF document previously. Please contribute a unique past paper.',
-      };
-    }
-
-    if (activeUser.id) {
-      try {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('record_auth_upload_quota', {
-          p_file_hash: fileHash,
-          p_visitor_id: quota.visitorId,
-        });
-        const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
-        if (!rpcError && row) {
-          const updated = mapRowToQuota(row, quota.identifier, activeUser.id, quota.visitorId);
-          const unlocked = updated.downloadsAllowed > quota.downloadsAllowed;
-          try {
-            localStorage.setItem(`${STORAGE_QUOTA_KEY}_${updated.identifier}`, JSON.stringify(updated));
-          } catch {
-            // ignore
-          }
-          return {
-            success: true,
-            unlocked,
-            currentCycleUploads: updated.currentCycleUploads,
-            quota: updated,
-          };
-        }
-        if (rpcError && String(rpcError.message || '').toLowerCase().includes('duplicate')) {
-          return {
-            success: false,
-            unlocked: false,
-            currentCycleUploads: quota.currentCycleUploads,
-            quota,
-            error: 'Duplicate upload: You have already contributed this exact PDF document previously.',
-          };
-        }
-      } catch {
-        // fallback below if RPC not deployed yet
-      }
-    }
-
-    const newHashes = [...quota.uploadHashes, fileHash];
-    const newUploadsCompleted = quota.uploadsCompleted + 1;
-    let newCycleUploads = quota.currentCycleUploads + 1;
-    let newDownloadsAllowed = quota.downloadsAllowed;
-    let unlocked = false;
-
-    if (newCycleUploads >= 2) {
-      newDownloadsAllowed += 10;
-      newCycleUploads = 0;
-      unlocked = true;
-    }
-
-    const updatedQuota: DownloadQuota = {
-      ...quota,
-      downloadsAllowed: newDownloadsAllowed,
-      uploadsCompleted: newUploadsCompleted,
-      currentCycleUploads: newCycleUploads,
-      uploadHashes: newHashes,
-      remainingDownloads: Math.max(0, newDownloadsAllowed - quota.downloadsUsed),
-      isLocked: quota.downloadsUsed >= newDownloadsAllowed,
-    };
-
-    try {
-      localStorage.setItem(`${STORAGE_QUOTA_KEY}_${quota.identifier}`, JSON.stringify(updatedQuota));
-    } catch {
-      // ignore
-    }
-
-    if (activeUser.id) {
-      Promise.resolve(
-        supabase
-          .from('user_download_quotas')
-          .upsert(
-            {
-              identifier: quota.identifier,
-              user_id: activeUser.id,
-              visitor_id: quota.visitorId,
-              downloads_allowed: newDownloadsAllowed,
-              uploads_completed: newUploadsCompleted,
-              current_cycle_uploads: newCycleUploads,
-              upload_hashes: newHashes,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'identifier' }
-          )
-      ).catch(() => {});
-    }
-
+    const res = await this.creditUploadedPdfQuota(paperId);
     return {
-      success: true,
-      unlocked,
-      currentCycleUploads: newCycleUploads,
-      quota: updatedQuota,
+      success: res.success,
+      unlocked: res.unlocked,
+      currentCycleUploads: res.currentCycleUploads,
+      quota: res.quota,
+      queuedForRetry: res.queuedForRetry,
+      error: res.error,
     };
   },
 
@@ -698,24 +782,6 @@ export const downloadQuotaService = {
       } catch {
         // ignore
       }
-
-      Promise.resolve(
-        supabase
-          .from('user_download_quotas')
-          .upsert(
-            {
-              identifier: userIdentifier,
-              user_id: userId,
-              visitor_id: visitorId,
-              downloads_used: mergedUsed,
-              downloads_allowed: mergedAllowed,
-              download_history: mergedHistory,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'identifier' }
-          )
-      ).catch(() => {});
-
       return merged;
     }
 

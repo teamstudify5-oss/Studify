@@ -185,7 +185,7 @@
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg-app);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
@@ -193,6 +193,14 @@
     min-height: 100vh;
     overflow-x: hidden;
     transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
   ::-webkit-scrollbar {
@@ -217,34 +225,6 @@
     outline: 2px solid var(--input-focus);
     outline-offset: 2px;
   }
-}
-
-/* ========================================================================= */
-/* ULTRA-SUBTLE SMOOTHLY BLENDED AMBIENT BACKDROP                            */
-/* ========================================================================= */
-.ambient-canvas-bg {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-  background-color: var(--bg-app);
-  background-image:
-    radial-gradient(ellipse 70% 55% at 12% 10%, rgba(11, 87, 208, 0.055) 0%, transparent 72%),
-    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(18, 181, 203, 0.045) 0%, transparent 72%),
-    radial-gradient(ellipse 60% 50% at 78% 85%, rgba(24, 128, 56, 0.045) 0%, transparent 72%),
-    radial-gradient(ellipse 55% 45% at 18% 88%, rgba(255, 138, 0, 0.035) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 45%, rgba(147, 52, 230, 0.03) 0%, transparent 74%);
-}
-
-[data-theme="light"] .ambient-canvas-bg, .light .ambient-canvas-bg {
-  background-color: var(--bg-app);
-  background-image:
-    radial-gradient(ellipse 72% 55% at 12% 10%, rgba(11, 87, 208, 0.032) 0%, transparent 72%),
-    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(18, 181, 203, 0.028) 0%, transparent 72%),
-    radial-gradient(ellipse 60% 50% at 78% 85%, rgba(24, 128, 56, 0.026) 0%, transparent 72%),
-    radial-gradient(ellipse 55% 45% at 18% 88%, rgba(251, 188, 4, 0.028) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 48%, rgba(234, 67, 53, 0.018) 0%, transparent 74%);
 }
 
 /* ========================================================================= */
@@ -304,4 +284,76 @@
 
 .btn-danger:hover:not(:disabled) {
   background-color: var(--btn-danger-hover);
+}
+
+/* ========================================================================= */
+/* SMOOTH COMPOSITOR-ONLY ENTER TRANSITIONS & MOTION SAFETY                  */
+/* ========================================================================= */
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes studifyFadeEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes studifySlideFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes studifyZoomFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-in.fade-in {
+  animation: studifyFadeEnter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-in.fade-in.zoom-in-95 {
+  animation: studifyZoomFadeIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-in.fade-in.slide-in-from-bottom-2 {
+  animation: studifySlideFadeUp 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.studify-page-enter {
+  animation: studifySlideFadeUp 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.studify-panel-enter {
+  animation: studifyFadeEnter 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-in.fade-in,
+  .animate-in.fade-in.zoom-in-95,
+  .animate-in.fade-in.slide-in-from-bottom-2,
+  .studify-page-enter,
+  .studify-panel-enter {
+    animation: none !important;
+  }
 }

@@ -4,14 +4,18 @@ import { supabase, signInWithGoogle } from '../supabaseClient.js';
 
 interface AuthCardProps {
   initialMode?: 'login' | 'signup';
+  initialEmail?: string;
   onSwitchMode?: (mode: 'login' | 'signup') => void;
+  onForgotPassword?: (prefilledEmail: string) => void;
   onSuccess?: () => void;
   isModal?: boolean;
 }
 
 export const AuthCard: React.FC<AuthCardProps> = ({
   initialMode = 'login',
+  initialEmail,
   onSwitchMode,
+  onForgotPassword,
   onSuccess,
   isModal = false,
 }) => {
@@ -81,6 +85,27 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       setMode(initialMode);
     }
   }, [initialMode]);
+
+  useEffect(() => {
+    if (initialEmail) {
+      setLoginEmail(initialEmail);
+    }
+  }, [initialEmail]);
+
+  const handleForgotPasswordClick = () => {
+    const trimmed = loginEmail.trim();
+    if (onForgotPassword) {
+      onForgotPassword(trimmed);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('studify:open-forgot-password', {
+          detail: { email: trimmed },
+        })
+      );
+    }
+  };
 
   const switchMode = (newMode: 'login' | 'signup') => {
     setMode(newMode);
@@ -305,6 +330,13 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                 <label htmlFor="login-password" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Password
                 </label>
+                <button
+                  type="button"
+                  onClick={handleForgotPasswordClick}
+                  className="text-xs font-medium text-[var(--accent-blue)] hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  Forgot password?
+                </button>
               </div>
               <div className="relative flex items-center">
                 <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 pointer-events-none" />

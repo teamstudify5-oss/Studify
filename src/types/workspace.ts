@@ -48,6 +48,26 @@ export interface ProjectResource {
   notes?: string;
 }
 
+export type RevisionItemSourceType = 'snip' | 'omr_revisit';
+export type RevisionItemStatus = 'needs_revision' | 'resolved';
+
+export interface RevisionItem {
+  id: string;
+  dedupeKey: string;
+  sourceType: RevisionItemSourceType;
+  paperId: string;
+  paperTitle: string;
+  questionLabel: string;
+  pageNumber: number;
+  note: string;
+  status: RevisionItemStatus;
+  attachmentBucket?: 'app-files' | null;
+  attachmentPath?: string | null;
+  localBlobKey?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StudyProject {
   id: string;
   title: string;
@@ -65,6 +85,7 @@ export interface StudyProject {
   tasks: ProjectTask[];
   notes: ProjectNote[];
   noteAttachments?: ProjectNoteAttachment[];
+  revisionItems?: RevisionItem[];
   resources: ProjectResource[];
 }
 

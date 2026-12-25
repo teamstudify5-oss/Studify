@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { UploadCloud, CheckCircle2, Lock, AlertCircle, X, Camera } from 'lucide-react';
 import { ExamBoard, GradeLevel, Paper } from '../types';
+import { FulfillRequestTarget } from '../types/requests';
 import { useAuth } from '../context/AuthContext';
 import { storageService } from '../services/storage';
 import { EXAM_BOARDS, GRADE_LEVELS } from '../data/samplePapers';
@@ -10,9 +11,12 @@ import { downloadQuotaService, DownloadQuota } from '../services/downloadQuotaSe
 
 interface UploadPageProps {
   onPaperSubmitted: (newPaper: Paper) => void;
+  onSelectPaper?: (paper: Paper) => void;
   onNavigateToSubmissions: () => void;
   onNavigateToBrowse?: () => void;
   onRedirectToLogin?: () => void;
+  fulfillRequest?: FulfillRequestTarget | null;
+  onClearFulfillRequest?: () => void;
 }
 
 interface SelectedPhotoItem {
@@ -21,13 +25,24 @@ interface SelectedPhotoItem {
   previewUrl: string;
 }
 
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export const UploadPage: React.FC<UploadPageProps> = ({
   onPaperSubmitted,
+  onSelectPaper,
   onNavigateToSubmissions,
   onNavigateToBrowse,
   onRedirectToLogin,
+  fulfillRequest = null,
+  onClearFulfillRequest,
 }) => {
   const { currentUser, isAuthenticated, openAuthModal } = useAuth();
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -69,6 +84,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
+  const [submittedPaper, setSubmittedPaper] = useState<Paper | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasRightsConfirmed, setHasRightsConfirmed] = useState(false);
 
@@ -79,6 +95,32 @@ export const UploadPage: React.FC<UploadPageProps> = ({
   useEffect(() => {
     downloadQuotaService.getQuota().then(setQuota);
   }, []);
+
+  useEffect(() => {
+    if (!fulfillRequest) return;
+    idempotencyKeyRef.current = createIdempotencyKey();
+    if (EXAM_BOARDS.includes(fulfillRequest.examBoard as ExamBoard)) {
+      setExamBoard(fulfillRequest.examBoard as ExamBoard);
+    }
+    if (GRADE_LEVELS.includes(fulfillRequest.grade as GradeLevel)) {
+      setGrade(fulfillRequest.grade as GradeLevel);
+    }
+    if (fulfillRequest.subject) {
+      setSubject(fulfillRequest.subject);
+    }
+    if (fulfillRequest.year && fulfillRequest.year >= 1980 && fulfillRequest.year <= 2035) {
+      setYear(fulfillRequest.year);
+    }
+    const defaultTitleParts = [
+      fulfillRequest.subject,
+      fulfillRequest.examType || fulfillRequest.examBoard,
+      fulfillRequest.year ? String(fulfillRequest.year) : '',
+      fulfillRequest.setCode ? `(${fulfillRequest.setCode})` : '',
+    ].filter(Boolean);
+    if (defaultTitleParts.length > 0) {
+      setTitle(defaultTitleParts.join(' '));
+    }
+  }, [fulfillRequest]);
 
   // Cleanup object URLs to avoid memory leaks
   useEffect(() => {
@@ -245,6 +287,8 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         grade,
         year: numericYear,
         uploaderDisplayName: currentUser?.name || 'Academic Contributor',
+        fulfillRequestId: fulfillRequest?.requestId || null,
+        idempotencyKey: fulfillRequest ? idempotencyKeyRef.current : undefined,
         onProgress: (text: string) => setUploadProgress(text),
       });
 
@@ -267,9 +311,14 @@ export const UploadPage: React.FC<UploadPageProps> = ({
 
       storageService.savePaper(paper);
       onPaperSubmitted(paper);
+      if (fulfillRequest) {
+        onClearFulfillRequest?.();
+      }
+      idempotencyKeyRef.current = createIdempotencyKey();
 
       setUploadProgress(null);
       setIsSubmitting(false);
+      setSubmittedPaper(paper);
       setSubmissionSuccess(true);
     } catch (err: any) {
       console.error('Error submitting paper:', err);
@@ -303,6 +352,15 @@ export const UploadPage: React.FC<UploadPageProps> = ({
         ) : null}
 
         <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          {submittedPaper && onSelectPaper && (
+            <button
+              type="button"
+              onClick={() => onSelectPaper(submittedPaper)}
+              className="btn-primary px-4 py-2 text-xs font-semibold rounded-lg shadow-xs cursor-pointer"
+            >
+              Open &amp; Study Paper
+            </button>
+          )}
           {onNavigateToBrowse && (
             <button
               type="button"
@@ -323,6 +381,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             type="button"
             onClick={() => {
               setSubmissionSuccess(false);
+              setSubmittedPaper(null);
               setSelectedFile(null);
               setActualFile(null);
               selectedPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
@@ -350,6 +409,29 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           Share previous year questions and practice sets with the community.
         </p>
       </div>
+
+      {fulfillRequest && (
+        <div className="p-3.5 rounded-xl bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="font-semibold text-[var(--color-blue)]">
+              Fulfilling Community Paper Request
+            </div>
+            <div className="text-[var(--text-primary)]">
+              {fulfillRequest.examBoard} · {fulfillRequest.grade} · {fulfillRequest.subject}
+              {fulfillRequest.year ? ` · ${fulfillRequest.year}` : ''}
+            </div>
+          </div>
+          {onClearFulfillRequest && (
+            <button
+              type="button"
+              onClick={onClearFulfillRequest}
+              className="btn-outline px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer"
+            >
+              Cancel Fulfillment
+            </button>
+          )}
+        </div>
+      )}
 
       {quota && (
         <div className="p-3.5 rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3 text-xs">
@@ -547,6 +629,9 @@ export const UploadPage: React.FC<UploadPageProps> = ({
           {/* ============================================================== */}
           {uploadMethod === 'images' && (
             <div className="space-y-3">
+              <div className="p-2.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-divider)] text-[11px] text-[var(--text-secondary)]">
+                Photographs are published immediately for community study and earn <strong>0 download unlock credits</strong>. Upload 2 unique PDFs to unlock +10 downloads.
+              </div>
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Select Photographs (Camera / Gallery) *
               </label>

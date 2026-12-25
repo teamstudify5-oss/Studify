@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { supabaseDb } from './supabaseDb';
 import { parseStorageBucketAndPath } from './supabaseStorage';
+import { paperRequestService, createPaperRequestService } from './paperRequestService';
 
 export const COMMUNITY_BUCKET = 'community-pyqs';
 
@@ -276,6 +277,8 @@ export interface UploadCommunityPyqInput {
   tags?: string[];
   uploaderDisplayName?: string;
   isImageBased?: boolean;
+  fulfillRequestId?: string | null;
+  idempotencyKey?: string;
   onProgress?: (progressText: string, percentage?: number) => void;
 }
 
@@ -483,6 +486,7 @@ export interface CommunityPyqServiceDependencies {
   fetchImpl?: typeof fetch;
   tusUploader?: typeof uploadWithTus;
   retryDelayMs?: number;
+  paperRequestService?: typeof paperRequestService;
 }
 
 export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies) {
@@ -491,6 +495,9 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
   const fetchFn = deps?.fetchImpl ?? fetch;
   const tusUploader = deps?.tusUploader ?? uploadWithTus;
   const retryDelayMs = deps?.retryDelayMs ?? (deps?.supabaseClient ? 0 : 150);
+  const requestSvc =
+    deps?.paperRequestService ??
+    (deps?.supabaseClient ? createPaperRequestService(deps.supabaseClient as any) : paperRequestService);
 
   const filterPublicPapers = (rows: any[]): Paper[] => {
     const all = (rows || []).map(mapCommunityRowToPaper);
@@ -762,6 +769,31 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
             };
           }
 
+          const candidatePaths = files.map((file, i) => {
+            const rawName = file.name || `page_${i + 1}.jpg`;
+            const cleanName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const pageUuid =
+              typeof crypto !== 'undefined' && crypto.randomUUID
+                ? crypto.randomUUID()
+                : Math.random().toString(36).substring(2);
+            return `${user.id}/${Date.now()}_${pageUuid}_p${i + 1}_${cleanName}`;
+          });
+
+          const uploadAttemptId =
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : undefined;
+          const leaseRes = await requestSvc
+            .registerCleanupCandidates('community-pyqs', candidatePaths, 15, uploadAttemptId)
+            .catch(() => null);
+          if (leaseRes?.error) {
+            const msg = leaseRes.error.message.toLowerCase();
+            const isMissingRpc = msg.includes('could not find the function') || msg.includes('42883') || msg.includes('pgrst202');
+            if (!isMissingRpc) {
+              return { paper: null, error: leaseRes.error };
+            }
+          }
+
           for (let i = 0; i < files.length; i++) {
             const file = files[i];
             input.onProgress?.(
@@ -769,13 +801,7 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
               Math.round(((i + 1) / files.length) * 100)
             );
 
-            const rawName = file.name || `page_${i + 1}.jpg`;
-            const cleanName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
-            const pageUuid =
-              typeof crypto !== 'undefined' && crypto.randomUUID
-                ? crypto.randomUUID()
-                : Math.random().toString(36).substring(2);
-            const storagePath = `${user.id}/${Date.now()}_${pageUuid}_p${i + 1}_${cleanName}`;
+            const storagePath = candidatePaths[i];
 
             const { error: uploadError } = await client.storage
               .from(COMMUNITY_BUCKET)
@@ -788,6 +814,7 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
               console.error(`Page ${i + 1} upload failed:`, uploadError.message);
               if (uploadedPaths.length > 0) {
                 await client.storage.from(COMMUNITY_BUCKET).remove(uploadedPaths).catch(() => {});
+                await requestSvc.markUploadAbandoned(uploadedPaths).catch(() => undefined);
               }
               return { paper: null, error: classifyStorageError(uploadError, `page ${i + 1} upload`) };
             }
@@ -799,6 +826,67 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
 
           const totalMarks = toOptionalPositiveInteger(input.totalMarks);
           const timeAllowedMinutes = toOptionalPositiveInteger(input.timeAllowedMinutes);
+          const tags = input.tags || [input.examBoard, input.grade, input.subject, String(input.year), 'Photos'];
+          const sections = [
+            {
+              isImageBased: true,
+              imageUrls,
+              imagePaths: uploadedPaths,
+              pageCount: imageUrls.length,
+              eventName: input.eventName?.trim() || '',
+            },
+          ];
+
+          if (input.fulfillRequestId) {
+            const idemKey =
+              input.idempotencyKey ||
+              (typeof crypto !== 'undefined' && crypto.randomUUID
+                ? crypto.randomUUID()
+                : `fulfill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+
+            const fulfillRes = await requestSvc.publishPaperAndFulfillRequest({
+              requestId: input.fulfillRequestId,
+              idempotencyKey: idemKey,
+              title: input.title.trim(),
+              subject: input.subject.trim(),
+              grade: String(input.grade),
+              examBoard: String(input.examBoard),
+              year: Number(input.year),
+              chapter: input.chapter?.trim() || '',
+              description: input.description?.trim() || '',
+              fileName: `${files.length} Pages (Images)`,
+              filePath: uploadedPaths[0],
+              fileUrl: imageUrls[0],
+              fileSizeBytes: totalSizeBytes,
+              tags,
+              sections,
+              uploaderDisplayName,
+              totalMarks: totalMarks ?? null,
+              timeAllowedMinutes: timeAllowedMinutes ?? null,
+            });
+
+            if (fulfillRes.error || !fulfillRes.data?.paper) {
+              if (isTransientFetchError(fulfillRes.error)) {
+                const recovered = await requestSvc.checkFulfillmentStatus(idemKey);
+                if (recovered.found && recovered.paper) {
+                  await requestSvc.confirmPathsCommitted(uploadedPaths).catch(() => undefined);
+                  return { paper: mapCommunityRowToPaper(recovered.paper), error: null };
+                }
+                return {
+                  paper: null,
+                  error: new Error(
+                    'Connection interrupted while publishing. Tap Submit again to safely complete or verify your fulfillment.'
+                  ),
+                };
+              }
+              await client.storage.from(COMMUNITY_BUCKET).remove(uploadedPaths).catch(() => {});
+              await requestSvc.markUploadAbandoned(uploadedPaths).catch(() => undefined);
+              return { paper: null, error: fulfillRes.error || new Error('Could not fulfill paper request.') };
+            }
+
+            await requestSvc.confirmPathsCommitted(uploadedPaths).catch(() => undefined);
+            return { paper: mapCommunityRowToPaper(fulfillRes.data.paper), error: null };
+          }
 
           const payload: Record<string, any> = {
             uploader_id: user.id,
@@ -816,16 +904,8 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
             file_path: uploadedPaths[0],
             file_url: imageUrls[0],
             file_size_bytes: totalSizeBytes,
-            tags: input.tags || [input.examBoard, input.grade, input.subject, String(input.year), 'Photos'],
-            sections: [
-              {
-                isImageBased: true,
-                imageUrls,
-                imagePaths: uploadedPaths,
-                pageCount: imageUrls.length,
-                eventName: input.eventName?.trim() || '',
-              },
-            ],
+            tags,
+            sections,
           };
 
           const { data: insertedRow, error: insertError } = await client
@@ -837,9 +917,11 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
           if (insertError) {
             console.error('community_pyqs insert error:', insertError.message);
             await client.storage.from(COMMUNITY_BUCKET).remove(uploadedPaths).catch(() => {});
+            await requestSvc.markUploadAbandoned(uploadedPaths).catch(() => undefined);
             return { paper: null, error: new Error(`Database record failed: ${insertError.message}`) };
           }
 
+          await requestSvc.confirmPathsCommitted(uploadedPaths).catch(() => undefined);
           const paper = mapCommunityRowToPaper(insertedRow);
           return { paper, error: null };
         }
@@ -879,6 +961,20 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
             ? crypto.randomUUID()
             : Math.random().toString(36).substring(2);
         const storagePath = `${user.id}/${Date.now()}_${uniqueId}_${cleanName}`;
+        const uploadAttemptId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : undefined;
+        const leaseRes = await requestSvc
+          .registerCleanupCandidates('community-pyqs', [storagePath], 15, uploadAttemptId)
+          .catch(() => null);
+        if (leaseRes?.error) {
+          const msg = leaseRes.error.message.toLowerCase();
+          const isMissingRpc = msg.includes('could not find the function') || msg.includes('42883') || msg.includes('pgrst202');
+          if (!isMissingRpc) {
+            return { paper: null, error: leaseRes.error };
+          }
+        }
 
         const contentType =
           ext === 'pdf'
@@ -926,10 +1022,12 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
                 await tusUploader(input.file, storagePath, contentType, input.onProgress);
               } catch (tusErr: any) {
                 console.error('TUS resumable upload fallback failed:', tusErr);
+                await requestSvc.markUploadAbandoned([storagePath]).catch(() => undefined);
                 throw classifyStorageError(tusErr, 'resumable upload');
               }
             } else {
               console.error('Community storage upload failed:', uploadError.message);
+              await requestSvc.markUploadAbandoned([storagePath]).catch(() => undefined);
               throw classifyStorageError(uploadError, 'standard upload');
             }
           }
@@ -940,6 +1038,59 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
 
         const totalMarks = toOptionalPositiveInteger(input.totalMarks);
         const timeAllowedMinutes = toOptionalPositiveInteger(input.timeAllowedMinutes);
+        const tags = input.tags || [input.examBoard, input.grade, input.subject, String(input.year)];
+        const sections = input.eventName ? [{ eventName: input.eventName.trim() }] : [];
+
+        if (input.fulfillRequestId) {
+          const idemKey =
+            input.idempotencyKey ||
+            (typeof crypto !== 'undefined' && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `fulfill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+
+          const fulfillRes = await requestSvc.publishPaperAndFulfillRequest({
+            requestId: input.fulfillRequestId,
+            idempotencyKey: idemKey,
+            title: input.title.trim(),
+            subject: input.subject.trim(),
+            grade: String(input.grade),
+            examBoard: String(input.examBoard),
+            year: Number(input.year),
+            chapter: input.chapter?.trim() || '',
+            description: input.description?.trim() || '',
+            fileName: input.fileName || rawName,
+            filePath: storagePath,
+            fileUrl: publicUrl,
+            fileSizeBytes: fileSize,
+            tags,
+            sections,
+            uploaderDisplayName,
+            totalMarks: totalMarks ?? null,
+            timeAllowedMinutes: timeAllowedMinutes ?? null,
+          });
+
+          if (fulfillRes.error || !fulfillRes.data?.paper) {
+            if (isTransientFetchError(fulfillRes.error)) {
+              const recovered = await requestSvc.checkFulfillmentStatus(idemKey);
+              if (recovered.found && recovered.paper) {
+                await requestSvc.confirmPathsCommitted([storagePath]).catch(() => undefined);
+                return { paper: mapCommunityRowToPaper(recovered.paper), error: null };
+              }
+              return {
+                paper: null,
+                error: new Error(
+                  'Connection interrupted while publishing. Tap Submit again to safely complete or verify your fulfillment.'
+                ),
+              };
+            }
+            await client.storage.from(COMMUNITY_BUCKET).remove([storagePath]).catch(() => {});
+            await requestSvc.markUploadAbandoned([storagePath]).catch(() => undefined);
+            return { paper: null, error: fulfillRes.error || new Error('Could not fulfill paper request.') };
+          }
+
+          await requestSvc.confirmPathsCommitted([storagePath]).catch(() => undefined);
+          return { paper: mapCommunityRowToPaper(fulfillRes.data.paper), error: null };
+        }
 
         const payload: Record<string, any> = {
           uploader_id: user.id,
@@ -957,8 +1108,8 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
           file_path: storagePath,
           file_url: publicUrl,
           file_size_bytes: fileSize,
-          tags: input.tags || [input.examBoard, input.grade, input.subject, String(input.year)],
-          sections: input.eventName ? [{ eventName: input.eventName.trim() }] : [],
+          tags,
+          sections,
         };
 
         const { data: insertedRow, error: insertError } = await client
@@ -970,9 +1121,11 @@ export function createCommunityPyqService(deps?: CommunityPyqServiceDependencies
         if (insertError) {
           console.error('community_pyqs insert error:', insertError.message);
           await client.storage.from(COMMUNITY_BUCKET).remove([storagePath]).catch(() => {});
+          await requestSvc.markUploadAbandoned([storagePath]).catch(() => undefined);
           return { paper: null, error: new Error(`Database record failed: ${insertError.message}`) };
         }
 
+        await requestSvc.confirmPathsCommitted([storagePath]).catch(() => undefined);
         const paper = mapCommunityRowToPaper(insertedRow);
         return { paper, error: null };
       } catch (err: any) {

@@ -5,6 +5,7 @@ import { AuthCard } from '../components/AuthCard';
 interface LoginPageProps {
   onNavigateToHome?: () => void;
   onNavigateToSignUp?: () => void;
+  onForgotPassword?: (prefilledEmail: string) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
@@ -13,6 +14,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   },
   onNavigateToSignUp = () => {
     window.location.href = '/signup';
+  },
+  onForgotPassword = (prefilledEmail: string) => {
+    const query = prefilledEmail ? `?email=${encodeURIComponent(prefilledEmail)}` : '';
+    window.location.href = `/forgot-password${query}`;
   },
 }) => {
   return (
@@ -31,6 +36,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <AuthCard
         initialMode="login"
         onSwitchMode={onNavigateToSignUp ? () => onNavigateToSignUp() : undefined}
+        onForgotPassword={onForgotPassword}
         onSuccess={onNavigateToHome}
       />
     </div>

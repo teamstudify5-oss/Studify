@@ -15,7 +15,7 @@ import {
   Eye, 
   FolderPlus,
   Pin,
-  Zap,
+  StickyNote,
   Loader2,
   AlertCircle,
   Camera,
@@ -36,6 +36,7 @@ import {
   NoteAttachmentViewerModal,
   resolveAttachmentPageBlob,
 } from './NoteAttachmentViewerModal';
+import { RevisionQueuePanel } from './RevisionQueuePanel';
 import { useAuth } from '../../context/AuthContext';
 
 interface ProjectWorkspaceViewProps {
@@ -46,7 +47,8 @@ interface ProjectWorkspaceViewProps {
   onDownloadPaper: (paper: Paper, e?: React.MouseEvent) => void;
   onProjectUpdated: (updated: StudyProject) => void;
   onAttachMorePapers: () => void;
-  initialTab?: 'tasks' | 'papers' | 'notes' | 'resources';
+  initialTab?: 'tasks' | 'papers' | 'notes' | 'revision' | 'resources';
+  navigationNonce?: number;
   autoOpenNoteComposer?: boolean;
   onOpenQuickCapture?: (projectId: string) => void;
 }
@@ -60,10 +62,11 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
   onProjectUpdated,
   onAttachMorePapers,
   initialTab = 'tasks',
+  navigationNonce = 0,
   autoOpenNoteComposer = false,
   onOpenQuickCapture,
 }) => {
-  const [activeTab, setActiveTab] = useState<'tasks' | 'papers' | 'notes' | 'resources'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'tasks' | 'papers' | 'notes' | 'revision' | 'resources'>(initialTab);
   const [currentProject, setCurrentProject] = useState<StudyProject>(project);
   const [projectCaptures, setProjectCaptures] = useState<QuickCaptureItem[]>(() =>
     workspaceService.getQuickCaptures().filter((c) => c.projectId === project.id)
@@ -106,13 +109,13 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
 
   useEffect(() => {
     setActiveTab(initialTab);
-  }, [initialTab, project.id]);
+  }, [initialTab, project.id, navigationNonce]);
 
   useEffect(() => {
     if (autoOpenNoteComposer) {
       setIsAddingNote(true);
     }
-  }, [autoOpenNoteComposer, project.id]);
+  }, [autoOpenNoteComposer, project.id, navigationNonce]);
 
   useEffect(() => {
     const syncFromStore = () => {
@@ -407,6 +410,7 @@ Generated from Studify Student Workspace.
           { id: 'tasks' as const, label: `Tasks (${currentProject.tasks.length})` },
           { id: 'papers' as const, label: `Attached Papers (${attachedPapers.length})` },
           { id: 'notes' as const, label: `Notes (${currentProject.notes.length + projectCaptures.length})` },
+          { id: 'revision' as const, label: `Revision Queue (${(currentProject.revisionItems || []).length})` },
           { id: 'resources' as const, label: `Resources (${currentProject.resources.length})` },
         ].map((tab) => (
           <button
@@ -425,7 +429,7 @@ Generated from Studify Student Workspace.
 
       {/* TAB 1: Tasks */}
       {activeTab === 'tasks' && (
-        <div className="space-y-4">
+        <div key="tab-tasks" className="space-y-4 studify-panel-enter">
           {/* Add Task Input Form */}
           <form onSubmit={handleAddTask} className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] space-y-2.5 shadow-[var(--shadow-card)]">
             <div className="text-xs font-medium text-[var(--text-primary)]">Add Study Milestone or Task</div>
@@ -536,7 +540,7 @@ Generated from Studify Student Workspace.
 
       {/* TAB 2: Attached Past Papers */}
       {activeTab === 'papers' && (
-        <div className="space-y-4">
+        <div key="tab-papers" className="space-y-4 studify-panel-enter">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[var(--text-secondary)]">
               Previous year question papers attached specifically to this study project.
@@ -620,12 +624,12 @@ Generated from Studify Student Workspace.
         </div>
       )}
 
-      {/* TAB 3: Study Notes, Uploaded PDFs/Photos & Quick Captures */}
+      {/* TAB 3: Study Notes, Uploaded PDFs/Photos & Quick Notes */}
       {activeTab === 'notes' && (
-        <div className="space-y-5">
+        <div key="tab-notes" className="space-y-5 studify-panel-enter">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-[var(--text-secondary)]">
-              Your dedicated project notes, backed-up PDFs &amp; handwritten photos, and quick captures.
+              Your dedicated project notes, backed-up PDFs &amp; handwritten photos, and quick notes.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -637,7 +641,7 @@ Generated from Studify Student Workspace.
                 }}
                 className="btn-outline min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Camera className="w-3.5 h-3.5 text-[var(--color-teal)]" />
+                <Camera className="w-3.5 h-3.5 text-[var(--color-blue)]" />
                 <span>Take Photo</span>
               </button>
               <button
@@ -656,10 +660,10 @@ Generated from Studify Student Workspace.
                 <button
                   type="button"
                   onClick={() => onOpenQuickCapture(currentProject.id)}
-                  className="btn-charcoal min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="btn-outline min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
-                  <span>Quick Capture</span>
+                  <StickyNote className="w-3.5 h-3.5 text-[var(--color-blue)]" />
+                  <span>Quick Note</span>
                 </button>
               )}
               <button
@@ -902,7 +906,7 @@ Generated from Studify Student Workspace.
               {projectCaptures.length > 0 && (
                 <div className="space-y-3 pt-2">
                   <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Project Quick Captures ({projectCaptures.length})
+                    Project Quick Notes ({projectCaptures.length})
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {projectCaptures.map((cap) => (
@@ -915,7 +919,7 @@ Generated from Studify Student Workspace.
                         }`}
                       >
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-mono uppercase text-[var(--color-orange)] font-semibold">
+                          <span className="font-mono uppercase text-[var(--color-blue)] font-semibold">
                             {cap.type}
                           </span>
                           <span className="font-mono tabular-nums text-[var(--text-muted)]">
@@ -958,9 +962,19 @@ Generated from Studify Student Workspace.
         </div>
       )}
 
+      {/* TAB 3B: Unified Revision Queue */}
+      {activeTab === 'revision' && (
+        <RevisionQueuePanel
+          project={currentProject}
+          allPapers={allPapers}
+          onSelectPaper={onSelectPaper}
+          onRefreshProject={refreshProject}
+        />
+      )}
+
       {/* TAB 4: Resources & Links */}
       {activeTab === 'resources' && (
-        <div className="space-y-4">
+        <div key="tab-resources" className="space-y-4 studify-panel-enter">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[var(--text-secondary)]">
               Reference materials, textbooks, videos, and external links.

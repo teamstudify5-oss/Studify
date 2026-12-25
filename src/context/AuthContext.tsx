@@ -6,11 +6,16 @@ import { storageService } from '../services/storage';
 import { workspaceService } from '../services/workspaceService';
 import { removalService } from '../services/removalService';
 
+import { inspectRecoveryUrlState } from '../utils/authRedirects';
+
 interface AuthContextType {
   currentUser: User | null;
   isAuthenticated: boolean;
   isOwner: boolean;
   authReady: boolean;
+  isPasswordRecovery: boolean;
+  completePasswordRecovery: () => void;
+  cancelPasswordRecovery: () => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
   signInWithGoogle: (options?: any) => Promise<{ data: any; error: any }>;
   isAuthModalOpen: boolean;
@@ -98,10 +103,24 @@ const mapSupabaseUser = (supabaseUser: any, isVerifiedAdmin: boolean = false): U
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const state = inspectRecoveryUrlState(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    );
+    return state.hasRecoveryToken && !state.errorCode;
+  });
+  const recoveryLockRef = useRef<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
   const activeUserIdRef = useRef<string | null>(null);
   const authSeqRef = useRef<number>(0);
+
+  if (isPasswordRecovery) {
+    recoveryLockRef.current = true;
+  }
 
   // 1. Purge legacy test account key on mount & synchronize with Supabase Auth
   useEffect(() => {
@@ -182,11 +201,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       });
 
-    // 2. Subscribe to Supabase auth state changes
+    // 2. Subscribe to Supabase auth state changes (including PASSWORD_RECOVERY)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        recoveryLockRef.current = true;
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT' || !session) {
+        recoveryLockRef.current = false;
+        setIsPasswordRecovery(false);
+      }
       void applySessionTransition(session?.user || null);
     });
 
@@ -231,6 +257,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const clearRecoveryUrlArtifacts = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.hash = '';
+      cleanUrl.searchParams.delete('type');
+      cleanUrl.searchParams.delete('code');
+      cleanUrl.searchParams.delete('error');
+      cleanUrl.searchParams.delete('error_code');
+      cleanUrl.searchParams.delete('error_description');
+      window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+    } catch {
+      // ignore
+    }
+  };
+
+  const completePasswordRecovery = () => {
+    recoveryLockRef.current = false;
+    setIsPasswordRecovery(false);
+    clearRecoveryUrlArtifacts();
+  };
+
+  const cancelPasswordRecovery = async (): Promise<{ error: string | null }> => {
+    authSeqRef.current += 1;
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) {
+        return { error: error.message || 'Unable to end the recovery session cleanly.' };
+      }
+    } catch (err: any) {
+      return { error: err?.message || 'Unable to end the recovery session cleanly.' };
+    }
+
+    recoveryLockRef.current = false;
+    activeUserIdRef.current = null;
+    setIsPasswordRecovery(false);
+    setCurrentUser(null);
+    setAuthReady(true);
+    storageService.clearInMemoryState();
+    workspaceService.clearLocalWorkspaceCache();
+    workspaceService.setStorageScope('guest');
+    removalService.clearLocalReports();
+    clearRecoveryUrlArtifacts();
+
+    return { error: null };
+  };
+
   const openAuthModal = (mode: 'login' | 'signup' = 'login') => {
     setAuthModalMode(mode);
     setIsAuthModalOpen(true);
@@ -250,6 +323,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         isOwner,
         authReady,
+        isPasswordRecovery,
+        completePasswordRecovery,
+        cancelPasswordRecovery,
         logout,
         signInWithGoogle,
         isAuthModalOpen,

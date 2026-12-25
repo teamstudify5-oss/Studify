@@ -1,20 +1,23 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, RotateCcw, FileText, AlertCircle } from 'lucide-react';
 import { Paper, FilterState } from '../types';
 import { PaperCard } from '../components/PaperCard';
 import { AddToProjectModal } from '../components/workspace/AddToProjectModal';
 import { EditCommunityPyqModal } from '../components/EditCommunityPyqModal';
+import { PaperCompareModal } from '../components/PaperCompareModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import { communityPyqService } from '../services/communityPyqService';
 import { storageService } from '../services/storage';
+import { requestWorkspaceNavigation } from '../utils/navigation';
 
 interface BrowsePageProps {
   papers: Paper[];
   initialFilters?: Partial<FilterState> & { search?: string };
   onSelectPaper: (paper: Paper) => void;
-  onDownloadPaper: (paper: Paper, e: React.MouseEvent) => void;
+  onDownloadPaper: (paper: Paper, e?: React.MouseEvent) => void;
   onBookmarkPaper: (paper: Paper, e: React.MouseEvent) => void;
+  onAddedToProject?: (projectName: string, projectId: string, paperTitle: string) => void;
   onPaperUpdated?: (updated: Paper) => void;
   onPaperDeleted?: (id: string) => void;
   savedPaperIds: string[];
@@ -30,6 +33,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   onSelectPaper,
   onDownloadPaper,
   onBookmarkPaper,
+  onAddedToProject,
   onPaperUpdated,
   onPaperDeleted,
   savedPaperIds,
@@ -56,7 +60,12 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
 
   const [searchQuery, setSearchQuery] = useState(initialSearchText);
   const [sortBy, setSortBy] = useState<'latest' | 'popular' | 'rating' | 'yearDesc' | 'yearAsc'>('latest');
+
+  useEffect(() => {
+    setSearchQuery(initialSearchText);
+  }, [initialSearchText]);
   const [selectedPaperForProject, setSelectedPaperForProject] = useState<Paper | null>(null);
+  const [comparePaper, setComparePaper] = useState<Paper | null>(null);
   const [editingPaper, setEditingPaper] = useState<Paper | null>(null);
   const [confirmDeletePaper, setConfirmDeletePaper] = useState<Paper | null>(null);
   const [deletingPaperId, setDeletingPaperId] = useState<string | null>(null);
@@ -142,19 +151,13 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 shadow-[var(--shadow-card)]">
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-            Community PYQ Library
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Search, preview, and download authentic past examination papers. Completely free.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1.5 text-xs text-[var(--color-indigo)] bg-[var(--accent-indigo-bg)] px-2.5 py-1 rounded-lg font-mono font-medium shrink-0 self-start sm:self-auto">
-          Open Repository
-        </div>
+      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 shadow-[var(--shadow-card)] space-y-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+          Community PYQ Library
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Search, preview, and download authentic past examination papers. Completely free.
+        </p>
       </div>
 
       {/* Modern Search Bar */}
@@ -256,6 +259,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
                 onDownload={onDownloadPaper}
                 onBookmark={onBookmarkPaper}
                 onAddToProject={(p) => setSelectedPaperForProject(p)}
+                onCompare={(p) => setComparePaper(p)}
                 onEdit={(p) => setEditingPaper(p)}
                 onDelete={(p) => {
                   setDeleteError(null);
@@ -294,7 +298,19 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           isOpen={true}
           onClose={() => setSelectedPaperForProject(null)}
           paper={selectedPaperForProject}
-          onSuccess={() => setSelectedPaperForProject(null)}
+          onSuccess={(projectName, projectId) => {
+            const addedTitle = selectedPaperForProject.title;
+            setSelectedPaperForProject(null);
+            if (onAddedToProject) {
+              onAddedToProject(projectName, projectId, addedTitle);
+            } else {
+              requestWorkspaceNavigation({
+                projectId,
+                tab: 'papers',
+                toastMessage: `Added "${addedTitle}" to ${projectName}`,
+              });
+            }
+          }}
         />
       )}
 
@@ -328,6 +344,17 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
               setDeleteError(null);
             }
           }}
+        />
+      )}
+      {/* Paper Compare Modal */}
+      {comparePaper && (
+        <PaperCompareModal
+          key={comparePaper.id}
+          isOpen={true}
+          initialLeftPaper={comparePaper}
+          allPapers={visiblePapers}
+          onClose={() => setComparePaper(null)}
+          onDownloadPaper={(p) => onDownloadPaper(p)}
         />
       )}
     </div>

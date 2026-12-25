@@ -4,16 +4,20 @@ import { AuthCard } from '../components/AuthCard';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'signup';
+  initialEmail?: string;
   onNavigateToHome: () => void;
   onNavigateToBrowse: () => void;
   onSwitchMode?: (mode: 'login' | 'signup') => void;
+  onForgotPassword?: (prefilledEmail: string) => void;
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialMode = 'login',
+  initialEmail,
   onNavigateToHome,
   onNavigateToBrowse,
   onSwitchMode,
+  onForgotPassword,
 }) => {
   return (
     <div className="min-h-[85vh] flex flex-col justify-center px-4 sm:px-6 py-10 sm:py-16 relative text-[var(--text-primary)]">
@@ -40,9 +44,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       {/* Main Authentication Card */}
       <AuthCard
         initialMode={initialMode}
+        initialEmail={initialEmail}
         isModal={false}
         onSuccess={onNavigateToHome}
         onSwitchMode={onSwitchMode}
+        onForgotPassword={onForgotPassword}
       />
 
       {/* Educational Notice */}

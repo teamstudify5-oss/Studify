@@ -16,10 +16,12 @@ import {
   Trash2,
   MessageSquare,
   RotateCcw,
-  X
+  X,
+  Columns,
+  Play,
 } from 'lucide-react';
 import { Paper, PaperRemovalNotice } from '../types';
-import { PaperViewer } from '../components/PaperViewer';
+import { ActiveSnipSurface, PaperViewer } from '../components/PaperViewer';
 import { storageService } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { PaperCard } from '../components/PaperCard';
@@ -27,8 +29,12 @@ import { AddToProjectModal } from '../components/workspace/AddToProjectModal';
 import { ReportRemovalModal } from '../components/ReportRemovalModal';
 import { EditCommunityPyqModal } from '../components/EditCommunityPyqModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { SolveModeDeck } from '../components/SolveModeDeck';
+import { QuestionSnipperModal } from '../components/QuestionSnipperModal';
+import { PaperCompareModal } from '../components/PaperCompareModal';
 import { communityPyqService } from '../services/communityPyqService';
 import { supabaseDb } from '../services/supabaseDb';
+import { OpenWorkspaceProjectDetail, requestWorkspaceNavigation } from '../utils/navigation';
 
 interface PaperDetailsPageProps {
   paper: Paper;
@@ -37,6 +43,7 @@ interface PaperDetailsPageProps {
   onSelectPaper: (paper: Paper) => void;
   onDownloadPaper: (paper: Paper, e?: React.MouseEvent) => void;
   onBookmarkPaper: (paper: Paper, e: React.MouseEvent) => void;
+  onOpenWorkspaceProject?: (detail: OpenWorkspaceProjectDetail) => void;
   isBookmarked: boolean;
   onRequireLogin: () => void;
   onPaperUpdated?: (updated: Paper) => void;
@@ -51,12 +58,20 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
   onSelectPaper,
   onDownloadPaper,
   onBookmarkPaper,
+  onOpenWorkspaceProject,
   isBookmarked,
   onRequireLogin,
   onPaperUpdated,
   onPaperDeleted,
   downloadingPaperIds,
 }) => {
+  const openWorkspace = (detail: OpenWorkspaceProjectDetail) => {
+    if (onOpenWorkspaceProject) {
+      onOpenWorkspaceProject(detail);
+    } else {
+      requestWorkspaceNavigation(detail);
+    }
+  };
   const { currentUser, isAuthenticated, isOwner } = useAuth();
   const [currentPaper, setCurrentPaper] = useState<Paper>(paper);
   const [removalNotice, setRemovalNotice] = useState<PaperRemovalNotice | null>(null);
@@ -86,6 +101,12 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
   // Report & Removal Request state
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportToast, setReportToast] = useState<string | null>(null);
+
+  // Solve Mode, Question Snipper & Paper Compare state
+  const [isSolveMode, setIsSolveMode] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [snipSurface, setSnipSurface] = useState<ActiveSnipSurface | null>(null);
+  const [snipToast, setSnipToast] = useState<string | null>(null);
 
   // Edit submission state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -249,6 +270,9 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
     setRatingError(null);
     setReviewSubmitted(false);
     setRemovalNotice(null);
+    setIsSolveMode(false);
+    setIsCompareOpen(false);
+    setSnipSurface(null);
 
     const refreshed = storageService.getPaperById(paper.id);
     const initial = refreshed || paper;
@@ -543,18 +567,32 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsReportModalOpen(true)}
-            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--color-red)] hover:bg-[var(--accent-red-bg)] flex items-center gap-1.5 cursor-pointer"
-            title="Report this paper and send removal request to the uploader"
+            onClick={() => setIsSolveMode((prev) => !prev)}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              isSolveMode
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
+                : 'btn-outline'
+            }`}
+            title="Split-Screen Solve Mode with Timer and Manual OMR"
           >
-            <ShieldAlert className="w-3.5 h-3.5 text-[var(--color-red)]" />
-            <span className="hidden sm:inline">Request Removal</span>
+            <Play className="w-3.5 h-3.5" />
+            <span>{isSolveMode ? 'Exit Solve Mode' : 'Solve Mode'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCompareOpen(true)}
+            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            title="Compare side-by-side with another paper"
+          >
+            <Columns className="w-3.5 h-3.5 text-current" />
+            <span className="hidden sm:inline">Compare</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsAddToProjectOpen(true)}
-            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+            className="btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             title="Attach to a Study Project"
           >
             <FolderPlus className="w-3.5 h-3.5 text-current" />
@@ -564,7 +602,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
           <button
             type="button"
             onClick={(e) => onBookmarkPaper(currentPaper, e)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               isBookmarked
                 ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
                 : 'btn-outline'
@@ -578,7 +616,7 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
             type="button"
             disabled={isDownloading}
             onClick={() => onDownloadPaper(currentPaper)}
-            className="btn-success px-3.5 py-1.5 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{downloadActionLabel}</span>
@@ -699,22 +737,42 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         </div>
       </div>
 
-      {/* Embedded Study Workspace Viewer */}
+      {/* Embedded Study Workspace Viewer or Split-Screen Solve Mode */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Question Paper Preview
+            {isSolveMode ? 'Timed Practice & Manual OMR Workspace' : 'Question Paper Preview'}
           </h2>
           <span className="text-xs text-[var(--text-muted)]">
-            Full text questions and marking structure
+            {isSolveMode
+              ? 'Manual self-tracking · Snip questions directly into your Revision Queue'
+              : 'Full document preview · Tap Snip Question to save tricky problems'}
           </span>
         </div>
 
-        <PaperViewer
-          paper={currentPaper}
-          onDownload={() => onDownloadPaper(currentPaper)}
-          isDownloading={isDownloading}
-        />
+        {isSolveMode ? (
+          <SolveModeDeck
+            paper={currentPaper}
+            onDownload={() => onDownloadPaper(currentPaper)}
+            isDownloading={isDownloading}
+            onRequestSnip={(surface) => setSnipSurface(surface)}
+            onExitSolveMode={() => setIsSolveMode(false)}
+            onSyncedToRevisionQueue={(projTitle, count, projId) => {
+              openWorkspace({
+                projectId: projId,
+                tab: 'revision',
+                toastMessage: `Synced ${count} revisit question${count === 1 ? '' : 's'} to ${projTitle}`,
+              });
+            }}
+          />
+        ) : (
+          <PaperViewer
+            paper={currentPaper}
+            onDownload={() => onDownloadPaper(currentPaper)}
+            isDownloading={isDownloading}
+            onRequestSnip={(surface) => setSnipSurface(surface)}
+          />
+        )}
       </div>
 
       {/* SECTION: RATINGS & REVIEWS */}
@@ -995,9 +1053,13 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         paper={currentPaper}
         isOpen={isAddToProjectOpen}
         onClose={() => setIsAddToProjectOpen(false)}
-        onSuccess={(projName) => {
-          setProjectToast(`Paper attached to ${projName}`);
-          setTimeout(() => setProjectToast(null), 3000);
+        onSuccess={(projName, projId) => {
+          setIsAddToProjectOpen(false);
+          openWorkspace({
+            projectId: projId,
+            tab: 'papers',
+            toastMessage: `Added "${currentPaper.title}" to ${projName}`,
+          });
         }}
       />
 
@@ -1019,12 +1081,45 @@ export const PaperDetailsPage: React.FC<PaperDetailsPageProps> = ({
         </div>
       )}
 
+      {/* Snip / Revision Toast */}
+      {snipToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[var(--surface-main)] text-[var(--text-primary)] border border-[var(--color-blue)]/40 text-xs px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-in fade-in">
+          <span>{snipToast}</span>
+        </div>
+      )}
+
       {/* Removal Request Toast */}
       {reportToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-[var(--surface-main)] text-[var(--text-primary)] border border-[var(--color-yellow)]/40 text-xs px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-in fade-in">
           <span>{reportToast}</span>
         </div>
       )}
+
+      {/* Question Snipper Modal */}
+      <QuestionSnipperModal
+        isOpen={Boolean(snipSurface)}
+        paper={currentPaper}
+        surface={snipSurface}
+        onClose={() => setSnipSurface(null)}
+        onSaved={(projTitle, label, projId) => {
+          setSnipSurface(null);
+          openWorkspace({
+            projectId: projId,
+            tab: 'revision',
+            toastMessage: `Saved "${label}" to ${projTitle} Revision Queue`,
+          });
+        }}
+      />
+
+      {/* Side-by-Side / Mobile Tabbed Paper Compare Modal */}
+      <PaperCompareModal
+        key={currentPaper.id}
+        isOpen={isCompareOpen}
+        initialLeftPaper={currentPaper}
+        allPapers={allPapers}
+        onClose={() => setIsCompareOpen(false)}
+        onDownloadPaper={(p) => onDownloadPaper(p)}
+      />
 
       {/* Edit Community Submission Modal */}
       {isUploader && isEditModalOpen && (

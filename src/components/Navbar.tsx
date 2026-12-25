@@ -12,11 +12,11 @@ import {
   X,
   ChevronRight,
   Folder,
-  Zap,
   Moon,
   Sun,
   Star,
-  GraduationCap
+  Inbox,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -34,23 +34,23 @@ export const Navbar: React.FC<NavbarProps> = ({
   setCurrentTab,
   onRequireLogin,
   onOpenCommandCenter,
-  onOpenQuickCapture
 }) => {
   const { currentUser, isOwner, isAuthenticated, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [isLeftMenuOpen, setIsLeftMenuOpen] = useState(false);
 
-  // Close left menu on Escape key press
+  // Close left menu or profile dropdown on Escape key press
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isLeftMenuOpen) {
-        setIsLeftMenuOpen(false);
+      if (e.key === 'Escape') {
+        if (isLeftMenuOpen) setIsLeftMenuOpen(false);
+        if (profileDropdownOpen) setProfileDropdownOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLeftMenuOpen]);
+  }, [isLeftMenuOpen, profileDropdownOpen]);
 
   // Lock body scroll when left drawer is open
   useEffect(() => {
@@ -67,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleNavClick = (tab: string) => {
     setCurrentTab(tab);
     setIsLeftMenuOpen(false);
+    setProfileDropdownOpen(false);
   };
 
   const handleUploadClick = () => {
@@ -108,7 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Full-Width Google Workspace–Style Top Header Bar */}
-      <header className="print:hidden w-full bg-[var(--surface-main)] border-b border-[var(--border-divider)] shadow-[var(--shadow-card)] transition-colors">
+      <header className="w-full bg-[var(--surface-main)] border-b border-[var(--border-divider)] shadow-[var(--shadow-card)] transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Menu Toggle + Brand Wordmark */}
           <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
@@ -128,18 +129,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setCurrentTab('home')}
               className="flex items-center text-left group shrink-0 cursor-pointer py-1"
             >
-              <div className="flex flex-col">
-                <span className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors">
-                  Studify
-                </span>
-                <span className="text-[10px] text-[var(--text-muted)] font-medium tracking-wide hidden lg:inline">
-                  Past Papers & Study Library
-                </span>
-              </div>
+              <span className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors">
+                Studify
+              </span>
             </button>
           </div>
 
-          {/* Center Quick Tools: Search Palette, Workspace & Quick Capture */}
+          {/* Center Quick Tools: Search & Workspace */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {onOpenCommandCenter && (
               <>
@@ -147,16 +143,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   onClick={onOpenCommandCenter}
                   className="md:hidden min-h-[38px] min-w-[38px] p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
-                  title="Search everything (Cmd+K)"
-                  aria-label="Search everything"
+                  title="Quick Search (Cmd+K)"
+                  aria-label="Quick Search"
                 >
                   <Search className="w-4 h-4 text-[var(--text-secondary)]" />
                 </button>
                 <button
                   type="button"
                   onClick={onOpenCommandCenter}
-                  className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl btn-outline text-xs font-medium cursor-pointer"
-                  title="Search everything (Cmd+K)"
+                  className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl btn-outline text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
+                  title="Quick Search (Cmd+K)"
                 >
                   <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <span>Search</span>
@@ -169,41 +165,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               type="button"
-              onClick={() => setCurrentTab('predictor')}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                currentTab === 'predictor'
-                  ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
-                  : 'btn-outline'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-current" />
-              <span>Exam Predictor</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCurrentTab('workspace')}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              onClick={() => handleNavClick('workspace')}
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 currentTab === 'workspace'
-                  ? 'bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/30'
+                  ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
                   : 'btn-outline'
               }`}
             >
               <Folder className="w-3.5 h-3.5 text-current" />
               <span>Workspace</span>
             </button>
-
-            {onOpenQuickCapture && (
-              <button
-                type="button"
-                onClick={onOpenQuickCapture}
-                className="min-h-[38px] p-2 sm:px-2.5 sm:py-1.5 rounded-xl btn-outline text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                title="Quick Capture (Note, Formula, Link)"
-              >
-                <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
-                <span className="hidden lg:inline">Capture</span>
-              </button>
-            )}
           </div>
 
           {/* Right Actions: Home Rating, Theme Toggle + User Identity */}
@@ -283,6 +254,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span>Bookmarked Papers</span>
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentTab('support');
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] flex items-center gap-2 cursor-pointer mb-1 transition-colors"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>Team Support</span>
+                    </button>
+
                     {isOwner && (
                       <button
                         type="button"
@@ -343,14 +326,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       >
         {/* Drawer Header */}
         <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
-              Studify
-            </span>
-            <span className="text-[10px] text-[var(--text-muted)]">
-              Past Papers & Study Library
-            </span>
-          </div>
+          <span className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
+            Studify
+          </span>
 
           <button
             type="button"
@@ -364,11 +342,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Navigation Items in Left Side Menu */}
         <div className="flex-1 overflow-y-auto p-4 space-y-1.5 scrollbar-thin">
-          <div className="px-3 py-1.5 text-[10px] font-mono tracking-wider uppercase text-[var(--text-muted)] font-semibold flex items-center justify-between">
-            <span>Student Workspace</span>
-            <span className="text-[9px] bg-[var(--accent-purple-bg)] border border-[var(--color-purple)]/25 text-[var(--color-purple)] px-1.5 py-0.5 rounded font-mono">
-              WORKSPACE
-            </span>
+          <div className="px-3 py-1.5 text-[10px] font-mono tracking-wider uppercase text-[var(--text-muted)] font-semibold">
+            Student Workspace
           </div>
 
           {/* Study Workspace */}
@@ -377,7 +352,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleNavClick('workspace')}
             className={`w-full text-left px-3.5 py-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
               currentTab === 'workspace'
-                ? 'bg-[var(--accent-purple-bg)] text-[var(--color-purple)] font-semibold border border-[var(--color-purple)]/30'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold border border-[var(--color-blue)]/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-transparent'
             }`}
           >
@@ -385,52 +360,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div
                 className={`p-2 rounded-lg transition-colors ${
                   currentTab === 'workspace'
-                    ? 'bg-[var(--surface-main)] text-[var(--color-purple)]'
-                    : 'bg-[var(--accent-purple-bg)] text-[var(--color-purple)]'
+                    ? 'bg-[var(--surface-main)] text-[var(--color-blue)]'
+                    : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Folder className="w-4 h-4" />
               </div>
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-[var(--text-primary)]">Study Workspace</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Personal desktop, projects & notes</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Projects, tasks &amp; study notes</span>
               </div>
             </div>
             <ChevronRight
               className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
-                currentTab === 'workspace' ? 'text-[var(--color-purple)]' : 'text-[var(--text-muted)]'
-              }`}
-            />
-          </button>
-
-          {/* Exam Predictor */}
-          <button
-            type="button"
-            onClick={() => handleNavClick('predictor')}
-            className={`w-full text-left px-3.5 py-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
-              currentTab === 'predictor'
-                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold border border-[var(--color-blue)]/30'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-transparent'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`p-2 rounded-lg transition-colors ${
-                  currentTab === 'predictor'
-                    ? 'bg-[var(--surface-main)] text-[var(--color-blue)]'
-                    : 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)]'
-                }`}
-              >
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-[var(--text-primary)]">Exam Predictor</span>
-                <span className="text-[11px] text-[var(--text-muted)]">AI PYQ trends, papers & mock tests</span>
-              </div>
-            </div>
-            <ChevronRight
-              className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
-                currentTab === 'predictor' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
+                currentTab === 'workspace' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
               }`}
             />
           </button>
@@ -499,6 +442,38 @@ export const Navbar: React.FC<NavbarProps> = ({
             <ChevronRight
               className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
                 currentTab === 'browse' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
+              }`}
+            />
+          </button>
+
+          {/* Paper Requests */}
+          <button
+            type="button"
+            onClick={() => handleNavClick('requests')}
+            className={`w-full text-left px-3.5 py-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
+              currentTab === 'requests'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold border border-[var(--color-blue)]/25'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2 rounded-lg transition-colors ${
+                  currentTab === 'requests'
+                    ? 'bg-[var(--surface-main)] text-[var(--color-blue)]'
+                    : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Inbox className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-[var(--text-primary)]">Paper Requests</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Request missing papers & fulfill asks</span>
+              </div>
+            </div>
+            <ChevronRight
+              className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
+                currentTab === 'requests' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
               }`}
             />
           </button>
@@ -599,6 +574,38 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </button>
 
+          {/* Team Support */}
+          <button
+            type="button"
+            onClick={() => handleNavClick('support')}
+            className={`w-full text-left px-3.5 py-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
+              currentTab === 'support'
+                ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] font-semibold border border-[var(--color-blue)]/25'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-transparent'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2 rounded-lg transition-colors ${
+                  currentTab === 'support'
+                    ? 'bg-[var(--surface-main)] text-[var(--color-blue)]'
+                    : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-[var(--text-primary)]">Team Support</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Private 1-to-1 chat with Studify Team</span>
+              </div>
+            </div>
+            <ChevronRight
+              className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
+                currentTab === 'support' ? 'text-[var(--color-blue)]' : 'text-[var(--text-muted)]'
+              }`}
+            />
+          </button>
+
           {/* Admin / Review Papers */}
           {isOwner && (
             <button
@@ -679,7 +686,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
 
           <div className="text-[10px] text-[var(--text-muted)] text-center font-medium">
-            100% Free Public Student Repository
+            Free Public Student Archive
           </div>
         </div>
       </aside>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FolderPlus, Plus, X, Loader2, AlertCircle, FileText, Zap } from 'lucide-react';
+import { FolderPlus, Plus, X, Loader2, AlertCircle, FileText, StickyNote } from 'lucide-react';
 import { StudyProject } from '../../types/workspace';
 import { workspaceService } from '../../services/workspaceService';
 
@@ -112,7 +112,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       >
         <div className="flex items-center justify-between border-b border-[var(--border-divider)] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-purple-bg)] text-[var(--color-purple)] border border-[var(--color-purple)]/30 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 flex items-center justify-center shrink-0">
               <FolderPlus className="w-4 h-4" />
             </div>
             <div>
@@ -121,7 +121,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               </h3>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {fromQuickCaptureGate
-                  ? 'Set up your workspace first, then add notes or quick captures.'
+                  ? 'Set up your workspace first, then add study notes or quick notes.'
                   : 'General-purpose workspace. Only project name is required.'}
               </p>
             </div>
@@ -279,12 +279,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   onClick={() => setNextStep('capture')}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     nextStep === 'capture'
-                      ? 'bg-[var(--accent-orange-bg)] border-[var(--color-orange)]/30 text-[var(--color-orange)]'
+                      ? 'bg-[var(--accent-blue-bg)] border-[var(--color-blue)]/30 text-[var(--color-blue)]'
                       : 'btn-outline'
                   }`}
                 >
-                  <Zap className="w-3.5 h-3.5 text-[var(--color-orange)]" />
-                  <span>Quick Capture</span>
+                  <StickyNote className="w-3.5 h-3.5" />
+                  <span>Quick Note</span>
                 </button>
               </div>
             </div>
@@ -316,7 +316,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                     {fromQuickCaptureGate
                       ? nextStep === 'notes'
                         ? 'Create Project & Add Notes'
-                        : 'Create Project & Quick Capture'
+                        : 'Create Project & Quick Note'
                       : 'Create Project'}
                   </span>
                 </>
