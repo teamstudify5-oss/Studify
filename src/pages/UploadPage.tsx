@@ -297,14 +297,20 @@ export const UploadPage: React.FC<UploadPageProps> = ({
       }
 
       // If user uploaded a valid PDF, credit contribution
+      setUnlockCelebration(null);
       if (uploadMethod === 'pdf' && actualFile) {
-        const hash = await downloadQuotaService.computeFileHash(actualFile);
-        const contrib = await downloadQuotaService.recordPdfContribution(hash, paper.id);
+        const contrib = await downloadQuotaService.creditUploadedPdfQuota(paper.id);
 
-        if (contrib.unlocked) {
+        if (contrib.duplicateHash) {
+          setUnlockCelebration('Published, but not counted: this exact PDF was already contributed. Upload a different PDF to unlock downloads.');
+        } else if (contrib.alreadyCredited) {
+          setUnlockCelebration('This paper was already counted.');
+        } else if (contrib.unlocked) {
           setUnlockCelebration('Contribution Goal Completed! You uploaded 2 valid PDFs. 10 new downloads unlocked!');
         } else if (contrib.success) {
           setUnlockCelebration('1/2 PDFs uploaded! Upload 1 more unique PDF to unlock your next 10 downloads.');
+        } else {
+          setUnlockCelebration(`Published, but not counted yet. ${contrib.error || 'Please try again later.'}`);
         }
         setQuota(contrib.quota);
       }

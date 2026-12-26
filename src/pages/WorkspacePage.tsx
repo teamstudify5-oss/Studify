@@ -21,7 +21,6 @@ import { QuickCaptureModal } from '../components/workspace/QuickCaptureModal';
 import { WorkspaceOnboardingModal } from '../components/workspace/WorkspaceOnboardingModal';
 import { CreateProjectModal, PostCreateAction } from '../components/workspace/CreateProjectModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { supabase } from '../supabaseClient.js';
 
 interface WorkspacePageProps {
   papers: Paper[];
@@ -88,27 +87,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     const projectSource = currentProjects || workspaceService.getProjects();
     const localCount = projectSource.reduce((acc, p) => acc + (p.notes ? p.notes.length : 0), 0);
 
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setTotalNotes(localCount);
-        return;
-      }
-
-      const { count, error } = await supabase
-        .from('notes')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id);
-
-      if (error) {
-        setTotalNotes(localCount);
-        return;
-      }
-
-      setTotalNotes(Math.max(count ?? 0, localCount));
-    } catch {
-      setTotalNotes(localCount);
-    }
+    setTotalNotes(localCount);
   };
 
   const loadData = () => {
