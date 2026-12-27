@@ -45,7 +45,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onRedirectToLogin,
   openTeamInbox,
 }) => {
-  const { currentUser, isOwner } = useAuth();
+  const { currentUser, isOwner, authReady } = useAuth();
   const [activeTab, setActiveTab] = useState<'reports' | 'submissions' | 'removed' | 'request-spam' | 'team-messages' | 'logs'>(openTeamInbox ? 'team-messages' : 'reports');
   const [submissionFilter, setSubmissionFilter] = useState<'pending' | 'all'>('pending');
   const [openSupportCount, setOpenSupportCount] = useState<number>(0);
@@ -479,6 +479,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const pendingSubmissionsCount = nonRemovedSubmissions.filter((p) => p.status === 'pending').length;
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
+
+  // Placed after all hooks. isOwner is true for both the owner and admins.
+  if (!authReady) return null;
+  if (!isOwner) {
+    return (
+      <div role="alert" className="max-w-md mx-auto py-24 px-4 text-center">
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">Access Denied</h1>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">You don’t have permission to view the Moderation Panel.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
