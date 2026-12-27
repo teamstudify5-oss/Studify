@@ -43,7 +43,12 @@ import {
 function MainApp() {
   const { isAuthenticated, currentUser, authReady, isPasswordRecovery, openAuthModal } = useAuth();
   const [forgotPasswordPrefillEmail, setForgotPasswordPrefillEmail] = useState<string>('');
+  const [openTeamInbox, setOpenTeamInbox] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>('home');
+
+  useEffect(() => {
+    if (currentTab !== 'admin' && currentTab !== 'support') setOpenTeamInbox(false);
+  }, [currentTab]);
   const currentTabRef = useRef<string>('home');
   const [selectedPaper, setSelectedPaper] = useState<Paper | null>(null);
   const [browseFilters, setBrowseFilters] = useState<Partial<FilterState> & { search?: string }>({});
@@ -719,6 +724,7 @@ function MainApp() {
         {currentTab === 'admin' && (
           <ProtectedRoute onRedirectToLogin={() => setCurrentTab('login')}>
             <AdminPage
+              openTeamInbox={openTeamInbox}
               papers={papers}
               onPaperUpdated={handlePaperUpdated}
               onPaperDeleted={handlePaperDeleted}
@@ -817,6 +823,11 @@ function MainApp() {
 
         {currentTab === 'support' && (
           <SupportCenterPage
+            onOpenTeamInbox={() => {
+              setOpenTeamInbox(true);
+              setCurrentTab('admin');
+              scrollToTopSmooth();
+            }}
             onRequireLogin={() => openAuthModal('login')}
             onRequireSignup={() => openAuthModal('signup')}
           />

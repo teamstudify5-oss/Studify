@@ -34,6 +34,7 @@ interface AdminPageProps {
   onPaperDeleted: (id: string) => void;
   onSelectPaper: (paper: Paper) => void;
   onRedirectToLogin?: () => void;
+  openTeamInbox?: boolean;
 }
 
 export const AdminPage: React.FC<AdminPageProps> = ({
@@ -42,9 +43,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onPaperDeleted,
   onSelectPaper,
   onRedirectToLogin,
+  openTeamInbox,
 }) => {
   const { currentUser, isOwner } = useAuth();
-  const [activeTab, setActiveTab] = useState<'reports' | 'submissions' | 'removed' | 'request-spam' | 'team-messages' | 'logs'>('reports');
+  const [activeTab, setActiveTab] = useState<'reports' | 'submissions' | 'removed' | 'request-spam' | 'team-messages' | 'logs'>(openTeamInbox ? 'team-messages' : 'reports');
   const [submissionFilter, setSubmissionFilter] = useState<'pending' | 'all'>('pending');
   const [openSupportCount, setOpenSupportCount] = useState<number>(0);
 

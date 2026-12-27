@@ -25,6 +25,7 @@ import {
 } from '../components/support/SupportThreadConversation';
 
 interface SupportCenterPageProps {
+  onOpenTeamInbox?: () => void;
   onRequireLogin: () => void;
   onRequireSignup: () => void;
 }
@@ -32,8 +33,9 @@ interface SupportCenterPageProps {
 export const SupportCenterPage: React.FC<SupportCenterPageProps> = ({
   onRequireLogin,
   onRequireSignup,
+  onOpenTeamInbox,
 }) => {
-  const { currentUser, isAuthenticated, authReady } = useAuth();
+  const { currentUser, isOwner, isAuthenticated, authReady } = useAuth();
 
   const [threads, setThreads] = useState<SupportThread[]>([]);
   const [isLoadingThreads, setIsLoadingThreads] = useState(false);
@@ -236,6 +238,15 @@ export const SupportCenterPage: React.FC<SupportCenterPageProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {isOwner && onOpenTeamInbox && (
+            <button
+              type="button"
+              onClick={onOpenTeamInbox}
+              className="px-3 py-2 rounded-xl border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              Open Team Inbox
+            </button>
+          )}
           <button
             type="button"
             onClick={() => loadThreads()}
