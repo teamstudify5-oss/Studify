@@ -323,19 +323,6 @@ export const ReportRemovalModal: React.FC<ReportRemovalModalProps> = ({
                 />
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="reporter-email" className="text-[11px] text-[var(--text-secondary)] block">
-                  Your Email (for updates)
-                </label>
-                <input
-                  id="reporter-email"
-                  type="email"
-                  value={reporterEmail}
-                  onChange={(e) => setReporterEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--input-focus)] text-xs"
-                />
-              </div>
             </div>
 
             {/* Form Footer */}

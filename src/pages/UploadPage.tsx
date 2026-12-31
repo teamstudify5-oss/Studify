@@ -42,6 +42,24 @@ export const UploadPage: React.FC<UploadPageProps> = ({
   onClearFulfillRequest,
 }) => {
   const { currentUser, isAuthenticated, openAuthModal } = useAuth();
+  const [isSuspended, setIsSuspended] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setIsSuspended(false);
+    if (!currentUser?.id) return;
+    void supabase
+      .from('user_moderation_status')
+      .select('is_suspended, suspended_until')
+      .eq('user_id', currentUser.id)
+      .maybeSingle()
+      .then(({ data }: { data: any }) => {
+        if (active && data?.is_suspended && (!data.suspended_until || new Date(data.suspended_until) > new Date())) {
+          setIsSuspended(true);
+        }
+      });
+    return () => { active = false; };
+  }, [currentUser?.id]);
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
 
   useEffect(() => {
@@ -401,6 +419,15 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             Upload Another
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (isSuspended) {
+    return (
+      <div role="alert" className="max-w-md mx-auto py-24 px-4 text-center">
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">Uploading suspended</h1>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">Your account has been suspended from uploading. You can still browse the library. Contact Team Support if you think this is a mistake.</p>
       </div>
     );
   }

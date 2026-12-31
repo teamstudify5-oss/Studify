@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SuspendedUsers } from '../components/SuspendedUsers';
 import {
   CheckCircle2,
   XCircle,
@@ -635,6 +636,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       )}
 
       {/* TAB 1: REPORTS & MODERATION */}
+      {activeTab === 'reports' && <SuspendedUsers />}
+
       {activeTab === 'reports' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
