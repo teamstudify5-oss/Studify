@@ -329,15 +329,15 @@ html {
 }
 
 .animate-in.fade-in.zoom-in-95 {
-  animation: studifyZoomFadeIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: studifyZoomFadeIn 170ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-in.fade-in.slide-in-from-bottom-2 {
-  animation: studifySlideFadeUp 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: studifySlideFadeUp 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .studify-page-enter {
-  animation: studifySlideFadeUp 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: studifySlideFadeUp 170ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .studify-panel-enter {

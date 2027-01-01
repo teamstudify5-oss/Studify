@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Star, X, Check, Loader2, AlertCircle } from 'lucide-react';
 import { appFeedbackService, FeedbackSummary } from '../services/appFeedbackService';
 import { useAuth } from '../context/AuthContext';
@@ -128,7 +129,8 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
 
   const currentDisplayStars = hoverStars !== null ? hoverStars : selectedStars;
 
-  return (
+  // Rendered on <body> so a transformed parent can never offset the popup.
+  return createPortal(
     <>
       {/* Dimmed backdrop */}
       <div
@@ -301,6 +303,7 @@ export const AppFeedbackBottomSheet: React.FC<AppFeedbackBottomSheetProps> = ({
           </div>
         </form>
       </div>
-    </>
+    </>,
+    document.body
   );
 };
