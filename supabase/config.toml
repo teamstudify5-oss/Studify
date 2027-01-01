@@ -1,0 +1,4 @@
+project_id = "qmavgwghcolismyhfufn"
+
+[functions.cleanup-orphaned-storage]
+verify_jwt = false
