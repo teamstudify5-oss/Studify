@@ -1145,16 +1145,6 @@ export const supabaseDb = {
         return { success: false, error: new Error((data as any).error || 'Submission not found or permission denied during takedown.') };
       }
 
-      // Secondary optional cleanup of legacy papers table (non-fatal if absent)
-      try {
-        await supabase
-          .from('papers')
-          .update({ status: 'rejected', rejection_reason: `Taken down: ${cleanReason}` })
-          .eq('id', paperId);
-      } catch {
-        // legacy table optional
-      }
-
       return { success: true, error: null };
     } catch (err: any) {
       return { success: false, error: err instanceof Error ? err : new Error(String(err)) };
