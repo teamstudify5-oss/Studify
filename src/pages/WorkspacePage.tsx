@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Folder,
   Plus,
   CheckCircle2,
   StickyNote,
   Trash2,
-  FileText,
   RotateCcw,
-  Bookmark,
   X,
   LogIn,
-  Cloud,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { Paper } from '../types';
 import { StudyProject, QuickCaptureItem, WorkspaceSession } from '../types/workspace';
 import { workspaceService } from '../services/workspaceService';
@@ -286,22 +282,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       {/* Student Workspace Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-divider)] pb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border-divider)] pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-blue)]">
-              Personal Study Workspace
-            </span>
-            <span className="text-[var(--text-muted)] opacity-60">·</span>
-            <span className="text-xs text-[var(--text-secondary)]">
-              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight mt-1">
-            {currentUser ? `Welcome back, ${currentUser.name.split(' ')[0]}` : 'Study Workspace'}
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
+            {currentUser ? `Welcome back, ${currentUser.name.split(' ')[0]}` : 'Your workspace'}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-xl">
-            Organize subjects, manage milestones, save quick notes, and track PYQ practice.
+            Your projects, notes and tasks in one place.
           </p>
         </div>
 
@@ -327,20 +314,38 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         </div>
       </div>
 
+      {/* Session Restoration Banner */}
+      {previousSession && previousSession.activeProjectId && (
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex items-center justify-between gap-3 shadow-[var(--shadow-card)]">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center shrink-0">
+              <RotateCcw className="w-3.5 h-3.5" />
+            </div>
+            <div className="text-xs">
+              <span className="font-medium text-[var(--text-primary)]">Last opened: </span>
+              <span className="text-[var(--text-primary)] font-semibold">
+                {projects.find((p) => p.id === previousSession.activeProjectId)?.title || 'Your project'}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenProject(previousSession.activeProjectId!)}
+            className="btn-outline px-3 py-1 text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
+          >
+            Continue
+          </button>
+        </div>
+      )}
+
       {/* Logged-Out Guest Sync Suggestion Banner */}
       {!currentUser && !isGuestBannerDismissed && (
-        <div className="p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--shadow-card)]">
+        <div className="px-3 py-2.5 rounded-xl border border-[var(--border-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center shrink-0 mt-0.5">
-              <Cloud className="w-4 h-4" />
-            </div>
             <div className="space-y-0.5">
               <div className="text-xs font-semibold text-[var(--text-primary)]">
-                Saved on this browser · Sign in to sync across devices
+                Saved on this browser only. Sign in to use it on other devices.
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Your projects and notes work offline right here. Sign in to back up your workspace on any device and unlock PYQ uploads and bookmarks.
-              </p>
             </div>
           </div>
 
@@ -351,7 +356,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               className="px-3.5 py-1.5 rounded-lg btn-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Sign In to Sync</span>
+              <span>Sign in</span>
             </button>
             <button
               type="button"
@@ -366,79 +371,26 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         </div>
       )}
 
-      {/* Session Restoration Banner */}
-      {previousSession && previousSession.activeProjectId && (
-        <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface-main)] border border-[var(--border-divider)] flex items-center justify-between gap-3 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-3.5 h-3.5" />
-            </div>
-            <div className="text-xs">
-              <span className="font-medium text-[var(--text-primary)]">Resume Previous Study Session: </span>
-              <span className="text-[var(--text-primary)] font-semibold">
-                {projects.find((p) => p.id === previousSession.activeProjectId)?.title || 'Active Project'}
-              </span>
-            </div>
+      {/* Summary */}
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-y-3 pb-4 border-b border-[var(--border-divider)]">
+        {[
+          ['Projects', projects.length],
+          ['Notes', totalNotes],
+          ['Tasks done', `${completedTasks}/${totalTasks}`],
+          ['Saved papers', totalAttachedPapers],
+        ].map(([label, value]) => (
+          <div key={label} className="px-1">
+            <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+            <dd className="text-xl font-bold text-[var(--text-primary)] tabular-nums">{value}</dd>
           </div>
-          <button
-            type="button"
-            onClick={() => handleOpenProject(previousSession.activeProjectId!)}
-            className="btn-outline px-3 py-1 text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
-          >
-            Resume →
-          </button>
-        </div>
-      )}
-
-      {/* Coherent Stat Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-divider)] shadow-[var(--shadow-card)]">
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Projects</span>
-            <Folder className="w-3.5 h-3.5 text-[var(--color-blue)]" />
-          </div>
-          <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{projects.length}</div>
-          <div className="text-[11px] text-[var(--text-muted)]">Subject workspaces</div>
-        </div>
-
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Total Notes</span>
-            <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-          </div>
-          <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{totalNotes}</div>
-          <div className="text-[11px] text-[var(--text-muted)]">
-            {currentUser ? 'Synced study notes' : 'Saved on this browser'}
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Milestones</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-green)]" />
-          </div>
-          <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">
-            {completedTasks}/{totalTasks}
-          </div>
-          <div className="text-[11px] text-[var(--color-green)] font-medium">
-            {totalTasks > 0 ? `${Math.round((completedTasks / totalTasks) * 100)}% completed` : 'All clear'}
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Attached PYQs</span>
-            <Bookmark className="w-3.5 h-3.5 text-[var(--color-blue)]" />
-          </div>
-          <div className="text-2xl font-bold text-[var(--text-primary)] font-mono tabular-nums">{totalAttachedPapers}</div>
-          <div className="text-[11px] text-[var(--text-muted)]">Papers linked</div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       {/* Navigation Sub-Tabs */}
       <div className="flex border-b border-[var(--border-divider)] gap-1 overflow-x-auto pb-1">
         <button
           type="button"
+          aria-pressed={activeTab === 'projects'}
           onClick={() => setActiveTab('projects')}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'projects'
@@ -446,10 +398,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
           }`}
         >
-          Study Projects ({projects.length})
+          Projects ({projects.length})
         </button>
         <button
           type="button"
+          aria-pressed={activeTab === 'inbox'}
           onClick={() => setActiveTab('inbox')}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'inbox'
@@ -457,7 +410,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
           }`}
         >
-          Notes Scratchpad ({captures.length})
+          Notes ({captures.length})
         </button>
       </div>
 
@@ -478,7 +431,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   <div className="space-y-2.5">
                     {/* Top row: Subject & Date */}
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--color-blue)]">{proj.subject || 'General Workspace'}</span>
+                      <span className="font-semibold text-[var(--color-blue)]">{proj.subject || 'General'}</span>
                       {proj.targetDate && (
                         <span className="text-[11px] text-[var(--color-orange)] font-mono tabular-nums">
                           Target: {proj.targetDate}
@@ -488,8 +441,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
                     {/* Title & Description */}
                     <div>
-                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors line-clamp-1">
-                        {proj.title}
+                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors">
+                        <button type="button" className="w-full text-left line-clamp-1 cursor-pointer">{proj.title}</button>
                       </h3>
                       {proj.description && (
                         <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-1 leading-relaxed">
@@ -501,8 +454,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                     {/* Milestone Progress Bar */}
                     <div className="space-y-1 pt-1">
                       <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                        <span>Milestones</span>
-                        <span className="font-mono tabular-nums">{pct}% ({compTasks}/{proj.tasks.length})</span>
+                        <span>Tasks</span>
+                        <span className="font-mono tabular-nums">{proj.tasks.length ? `${compTasks} of ${proj.tasks.length} done` : 'None yet'}</span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[var(--surface-secondary)] overflow-hidden">
                         <div
@@ -516,7 +469,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   {/* Footer Info */}
                   <div className="pt-3 border-t border-[var(--border-divider)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <div className="flex items-center gap-2 text-[var(--text-muted)] tabular-nums">
-                      <span>{proj.paperIds.filter((id) => visiblePaperIds.has(id)).length} papers</span>
+                      <span>{proj.paperIds.filter((id) => visiblePaperIds.has(id)).length} saved papers</span>
                       <span>·</span>
                       <span>{proj.notes.length} notes</span>
                     </div>
@@ -525,9 +478,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       <button
                         type="button"
                         onClick={(e) => handleDeleteProject(proj.id, proj.title, e)}
-                        className="p-1.5 text-[var(--text-muted)] hover:text-[var(--color-red)] rounded-lg transition-colors cursor-pointer"
+                        className="h-10 w-10 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-red)] rounded-lg transition-colors cursor-pointer"
                         title="Delete project"
-                        aria-label="Delete project"
+                        aria-label={`Delete project ${proj.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -541,7 +494,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             })}
 
             {/* Create Project Card Placeholder */}
-            <div
+            <button
+              type="button"
               onClick={() => handleOpenCreateModal(false)}
               className="p-6 rounded-xl border border-dashed border-[var(--border-divider)] hover:border-[var(--border-hover)] bg-[var(--surface-main)] hover:bg-[var(--surface-elevated)] cursor-pointer flex flex-col items-center justify-center text-center space-y-2.5 transition-all min-h-[190px]"
             >
@@ -549,12 +503,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 <Plus className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-sm font-semibold text-[var(--text-primary)]">Create Study Project</h4>
+                <h4 className="text-sm font-semibold text-[var(--text-primary)]">New project</h4>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5 max-w-[200px]">
-                  Dedicate a workspace for a subject, chapter, or upcoming exam.
+                  For a subject, chapter or exam.
                 </p>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       )}
@@ -586,7 +540,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <StickyNote className="w-3.5 h-3.5" />
-              <span>Add Quick Note</span>
+              <span>Add note</span>
             </button>
           </div>
 
@@ -595,20 +549,20 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               <StickyNote className="w-6 h-6 text-[var(--color-blue)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 {projects.length === 0
-                  ? 'Create a Study Project to save quick notes'
-                  : 'No quick notes yet'}
+                  ? 'Create a project first'
+                  : captureFilter === 'all' ? 'No notes yet' : 'No notes of this type'}
               </div>
               <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
                 {projects.length === 0
-                  ? 'Quick Notes save formulas, exam doubts, and short reminders inside a project workspace.'
-                  : 'Save formulas, exam doubts, and quick study reminders directly into any of your projects.'}
+                  ? 'Notes are saved inside a project.'
+                  : 'Save formulas, doubts and reminders.'}
               </p>
               <button
                 type="button"
                 onClick={() => handleRequestQuickCapture()}
                 className="px-4 py-1.5 btn-primary text-xs font-semibold rounded-lg cursor-pointer"
               >
-                {projects.length === 0 ? 'Create Project & Add Note' : 'Add Quick Note'}
+                {projects.length === 0 ? 'Create project' : 'Add note'}
               </button>
             </div>
           ) : (
@@ -662,14 +616,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                         }`}
                       >
                         <CheckCircle2 className={`w-3.5 h-3.5 ${item.isResolved ? 'text-[var(--color-green)]' : ''}`} />
-                        <span>{item.isResolved ? 'Completed' : 'Mark Resolved'}</span>
+                        <span>{item.isResolved ? 'Resolved' : 'Mark resolved'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleDeleteCapture(item.id)}
                         className="text-[var(--text-muted)] hover:text-[var(--color-red)] p-1 transition-colors cursor-pointer"
-                        title="Delete item"
+                        title="Delete note"
+                        aria-label="Delete note"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
