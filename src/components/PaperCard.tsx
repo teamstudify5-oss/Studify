@@ -101,8 +101,17 @@ export const PaperCard: React.FC<PaperCardProps> = ({
         </div>
 
         {/* Title */}
-        <h3 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors leading-snug line-clamp-2">
-          {paper.title}
+        <h3 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-blue)] transition-colors leading-snug">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelect(paper);
+            }}
+            className="w-full text-left line-clamp-2 cursor-pointer"
+          >
+            {paper.title}
+          </button>
         </h3>
 
         {/* Chapter & Uploader Attribution */}

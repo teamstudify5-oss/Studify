@@ -116,6 +116,25 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       });
   }, [visiblePapers, searchQuery, sortBy]);
 
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPapers.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedPapers = filteredPapers.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const goToPage = (nextPage: number) => {
+    setPage(Math.max(1, Math.min(nextPage, totalPages)));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const hasActiveFilters = searchQuery.trim() !== '';
 
   const resetFilters = () => {
@@ -167,6 +186,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       >
         <Search className="w-4 h-4 text-[var(--text-muted)] ml-3 shrink-0" />
         <input
+          aria-label="Search question papers"
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -192,6 +212,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
         <div className="flex items-center gap-1.5">
           <span>Sort by:</span>
           <select
+            aria-label="Sort papers by"
             value={sortBy}
             onChange={(e: any) => setSortBy(e.target.value)}
             className="bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-2 py-1 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)]"
@@ -247,8 +268,9 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           )}
         </div>
       ) : filteredPapers.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredPapers.map((paper) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {pagedPapers.map((paper) => {
             const isUploader = Boolean(currentUser?.id && paper.submittedBy?.id === currentUser.id);
             return (
               <PaperCard
@@ -269,8 +291,33 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
                 isDownloading={Boolean(downloadingPaperIds?.has(paper.id))}
               />
             );
-          })}
-        </div>
+            })}
+          </div>
+          {totalPages > 1 && (
+            <nav
+              aria-label="Question paper pages"
+              className="flex items-center justify-center gap-3 pt-2 text-xs text-[var(--text-secondary)]"
+            >
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => goToPage(currentPage - 1)}
+                className="btn-outline h-10 px-4 rounded-xl font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                Previous
+              </button>
+              <span aria-live="polite">Page {currentPage} of {totalPages}</span>
+              <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+                className="btn-outline h-10 px-4 rounded-xl font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </nav>
+          )}
+        </>
       ) : (
         <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
           <div className="w-10 h-10 rounded-xl bg-[var(--surface-elevated)] flex items-center justify-center mx-auto text-[var(--text-muted)]">

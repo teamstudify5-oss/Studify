@@ -171,8 +171,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       )}
                     </div>
 
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)] line-clamp-1">
-                      {paper.title}
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectPaper(paper);
+                        }}
+                        className="w-full text-left line-clamp-1 cursor-pointer"
+                      >
+                        {paper.title}
+                      </button>
                     </h3>
 
                     <div className="mt-2.5 pt-2 border-t border-[var(--border-divider)] flex items-center justify-between text-xs text-[var(--text-secondary)]">

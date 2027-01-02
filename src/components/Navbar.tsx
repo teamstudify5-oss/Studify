@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   BookOpen,
   Search,
@@ -39,6 +39,65 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { theme, toggleTheme } = useTheme();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [isLeftMenuOpen, setIsLeftMenuOpen] = useState(false);
+
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
+
+  // Keep keyboard focus inside the open drawer and restore it to the trigger on close.
+  useEffect(() => {
+    if (!isLeftMenuOpen) return;
+
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+
+    const getFocusableElements = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter(
+        (element) =>
+          !element.hasAttribute('disabled') &&
+          element.getAttribute('aria-hidden') !== 'true' &&
+          element.getClientRects().length > 0
+      );
+
+    const focusableElements = getFocusableElements();
+    (focusableElements[0] ?? drawer).focus({ preventScroll: true });
+
+    const handleTabKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+
+      const elements = getFocusableElements();
+      if (elements.length === 0) {
+        event.preventDefault();
+        drawer.focus({ preventScroll: true });
+        return;
+      }
+
+      const firstElement = elements[0];
+      const lastElement = elements[elements.length - 1];
+      const activeElement = document.activeElement;
+
+      if (!drawer.contains(activeElement) || !elements.includes(activeElement as HTMLElement)) {
+        event.preventDefault();
+        (event.shiftKey ? lastElement : firstElement).focus();
+      } else if (event.shiftKey && activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleTabKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', handleTabKeyDown, true);
+      menuTriggerRef.current?.focus({ preventScroll: true });
+    };
+  }, [isLeftMenuOpen]);
 
   // Close left menu or profile dropdown on Escape key press
   useEffect(() => {
@@ -114,8 +173,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Left: Menu Toggle + Brand Wordmark */}
           <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
             <button
+              ref={menuTriggerRef}
               type="button"
               onClick={() => setIsLeftMenuOpen(true)}
+              aria-expanded={isLeftMenuOpen}
+              aria-controls="studify-navigation-drawer"
               className="min-h-[40px] min-w-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl btn-outline flex items-center justify-center gap-2 cursor-pointer group shrink-0"
               aria-label="Open Navigation Menu"
               title="Open Navigation Menu"
@@ -319,6 +381,13 @@ export const Navbar: React.FC<NavbarProps> = ({
       />
 
       <aside
+        ref={drawerRef}
+        id="studify-navigation-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!isLeftMenuOpen}
+        inert={!isLeftMenuOpen}
+        tabIndex={-1}
         className={`fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-[var(--surface-main)] border-r border-[var(--border-divider)] z-50 flex flex-col shadow-[var(--shadow-popover)] transition-transform duration-300 ease-in-out ${
           isLeftMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -331,6 +400,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
 
           <button
+            ref={closeMenuRef}
             type="button"
             onClick={() => setIsLeftMenuOpen(false)}
             className="w-8 h-8 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
