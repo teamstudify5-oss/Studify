@@ -159,7 +159,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 sm:p-4 bg-[var(--modal-backdrop)] animate-in fade-in"
       onClick={() => !isSaving && onClose()}
       role="presentation"
     >
@@ -168,11 +168,11 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-capture-title"
-        className="w-full max-w-lg bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)] animate-in fade-in zoom-in-95"
+        className="w-full max-w-lg max-h-[calc(100dvh-1.5rem)] min-h-0 bg-[var(--modal-bg)] border border-[var(--border-divider)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden flex flex-col text-[var(--text-primary)] animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[var(--border-divider)] bg-[var(--surface-elevated)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30 flex items-center justify-center">
               <StickyNote className="w-4 h-4" />
@@ -197,7 +197,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
         </div>
 
         {projects.length === 0 ? (
-          <div className="p-6 text-center space-y-4">
+          <div className="p-6 text-center space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div className="w-10 h-10 rounded-xl bg-[var(--accent-blue-bg)] border border-[var(--color-blue)]/30 text-[var(--color-blue)] flex items-center justify-center mx-auto">
               <FolderPlus className="w-5 h-5" />
             </div>
@@ -232,7 +232,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {saveError && (
               <div className="p-2.5 bg-[var(--accent-red-bg)] border border-[var(--color-red)]/30 rounded-xl text-xs text-[var(--color-red)] flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
