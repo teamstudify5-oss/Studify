@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, RotateCcw, FileText, AlertCircle } from 'lucide-react';
+import { Search, RotateCcw, FileText, AlertCircle, X, SlidersHorizontal } from 'lucide-react';
 import { Paper, FilterState } from '../types';
 import { PaperCard } from '../components/PaperCard';
 import { AddToProjectModal } from '../components/workspace/AddToProjectModal';
@@ -44,9 +44,9 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
 }) => {
   const { currentUser } = useAuth();
 
-  // Active papers are immediately visible to anyone
+  // Active papers are immediately visible to anyone.
   const visiblePapers = useMemo(
-    () => papers.filter((p) => p.status === 'active' || p.status === 'approved'),
+    () => papers.filter((paper) => paper.status === 'active' || paper.status === 'approved'),
     [papers]
   );
 
@@ -54,7 +54,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
     const direct = initialFilters?.search || initialFilters?.searchQuery;
     if (direct) return direct;
     return [initialFilters?.board, initialFilters?.subject, initialFilters?.grade, initialFilters?.year]
-      .filter((val) => val && val !== 'all')
+      .filter((value) => value && value !== 'all')
       .join(' ');
   }, [initialFilters]);
 
@@ -64,6 +64,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   useEffect(() => {
     setSearchQuery(initialSearchText);
   }, [initialSearchText]);
+
   const [selectedPaperForProject, setSelectedPaperForProject] = useState<Paper | null>(null);
   const [comparePaper, setComparePaper] = useState<Paper | null>(null);
   const [editingPaper, setEditingPaper] = useState<Paper | null>(null);
@@ -75,7 +76,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
     const tokens = searchQuery
       .trim()
       .toLowerCase()
-      .split(/\s+/)
+      .split(/\\s+/)
       .filter(Boolean);
 
     return visiblePapers
@@ -129,6 +130,8 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
+  const resultStart = filteredPapers.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const resultEnd = Math.min(currentPage * PAGE_SIZE, filteredPapers.length);
 
   const goToPage = (nextPage: number) => {
     setPage(Math.max(1, Math.min(nextPage, totalPages)));
@@ -152,7 +155,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
       if (!res.success || res.error) {
         const failedDetail =
           res.failedPaths && res.failedPaths.length > 0
-            ? ` Failed files: ${res.failedPaths.map((f) => f.path).join(', ')}`
+            ? ` Failed files: ${res.failedPaths.map((file) => file.path).join(', ')}`
             : '';
         setDeleteError((res.error?.message || 'Could not delete paper. Please try again.') + failedDetail);
         return;
@@ -168,71 +171,108 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Header */}
-      <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 shadow-[var(--shadow-card)] space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-          Community PYQ Library
-        </h1>
-        <p className="text-xs text-[var(--text-secondary)]">
-          Search, preview, and download authentic past examination papers. Completely free.
-        </p>
-      </div>
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-9 space-y-6 sm:space-y-7">
+      {/* Page introduction */}
+      <section className="space-y-2">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+          Practice library
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
+              Find a question paper
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              Browse papers shared by the community. Search by subject, board, class, year, or chapter.
+            </p>
+          </div>
+          <div className="text-xs text-[var(--text-muted)] shrink-0">
+            {visiblePapers.length} {visiblePapers.length === 1 ? 'paper' : 'papers'} available
+          </div>
+        </div>
+      </section>
 
-      {/* Modern Search Bar */}
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        className="relative flex items-center bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-1.5 shadow-[var(--shadow-card)] focus-within:border-[var(--input-focus)] transition-all"
-      >
-        <Search className="w-4 h-4 text-[var(--text-muted)] ml-3 shrink-0" />
-        <input
-          aria-label="Search question papers"
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by subject, examination board, class, year, or chapter..."
-          className="w-full px-3 py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] bg-transparent focus:outline-none"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            className="btn-outline text-xs font-medium px-2.5 py-1 mr-2 cursor-pointer rounded-lg"
-          >
-            Clear
-          </button>
-        )}
-      </form>
+      {/* Search and sort controls */}
+      <section className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-3 sm:p-4 shadow-[var(--shadow-card)] space-y-3">
+        <form
+          role="search"
+          onSubmit={(event) => event.preventDefault()}
+          className="relative flex items-center bg-[var(--input-bg)] border border-[var(--input-border)] focus-within:border-[var(--input-focus)] rounded-xl transition-colors"
+        >
+          <Search className="w-4 h-4 text-[var(--text-muted)] ml-3.5 shrink-0" />
+          <input
+            aria-label="Search question papers"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search subject, board, class, year, or chapter"
+            className="w-full min-w-0 px-3 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] bg-transparent focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="mr-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
+        </form>
 
-      {/* Results Header */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-        <span>
-          Showing <strong className="font-semibold text-[var(--text-primary)] font-mono tabular-nums">{filteredPapers.length}</strong> {filteredPapers.length === 1 ? 'paper' : 'papers'}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <span>Sort by:</span>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] min-w-0">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+            <span className="font-medium text-[var(--text-primary)]">Sort papers</span>
+            <span className="text-[var(--text-muted)] hidden sm:inline">·</span>
+            <span className="text-[var(--text-muted)] hidden sm:inline">Choose how results are ordered</span>
+          </div>
           <select
             aria-label="Sort papers by"
             value={sortBy}
-            onChange={(e: any) => setSortBy(e.target.value)}
-            className="bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-2 py-1 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)]"
+            onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+            className="w-full sm:w-auto bg-[var(--surface-elevated)] border border-[var(--border-divider)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] font-medium focus:outline-none focus:border-[var(--border-hover)] cursor-pointer"
           >
-            <option value="latest">Recently Added</option>
-            <option value="popular">Most Downloaded</option>
-            <option value="rating">Top Rated</option>
-            <option value="yearDesc">Year: Newest First</option>
-            <option value="yearAsc">Year: Oldest First</option>
+            <option value="latest">Recently added</option>
+            <option value="popular">Most downloaded</option>
+            <option value="rating">Top rated</option>
+            <option value="yearDesc">Year: newest first</option>
+            <option value="yearAsc">Year: oldest first</option>
           </select>
         </div>
+      </section>
+
+      {/* Results summary */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 px-0.5">
+        <div className="text-sm font-semibold text-[var(--text-primary)]" aria-live="polite">
+          {filteredPapers.length === 0
+            ? 'No matching papers'
+            : `Showing ${resultStart}–${resultEnd} of ${filteredPapers.length} ${filteredPapers.length === 1 ? 'paper' : 'papers'}`}
+        </div>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Clear search and sorting
+          </button>
+        )}
       </div>
 
-      {/* Paper Grid */}
+      {/* Paper results */}
       {isLoadingPapers && visiblePapers.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" aria-label="Loading question papers">
-          {[0, 1, 2, 3, 4, 5].map((skeletonIdx) => (
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
+          aria-label="Loading question papers"
+          aria-busy="true"
+        >
+          {[0, 1, 2, 3, 4, 5].map((skeletonIndex) => (
             <div
-              key={skeletonIdx}
-              className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 space-y-3 animate-pulse shadow-[var(--shadow-card)]"
+              key={skeletonIndex}
+              className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-5 space-y-3 animate-pulse"
             >
               <div className="flex items-center justify-between">
                 <div className="h-3.5 w-32 rounded bg-[var(--surface-secondary)]" />
@@ -248,95 +288,104 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           ))}
         </div>
       ) : papersError && visiblePapers.length === 0 ? (
-        <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
+        <section className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-8 sm:p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
           <div className="w-10 h-10 rounded-xl bg-[var(--accent-red-bg)] flex items-center justify-center mx-auto text-[var(--color-red)]">
             <AlertCircle className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Could not load Community PYQs</h3>
-          <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">The library couldn't load</h2>
+          <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             {papersError}
           </p>
           {onRetryLoadPapers && (
             <button
               type="button"
               onClick={onRetryLoadPapers}
-              className="btn-outline px-4 py-1.5 font-semibold text-xs rounded-lg shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+              className="btn-outline px-4 py-2 font-semibold text-xs rounded-lg cursor-pointer inline-flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
+              <span>Try again</span>
             </button>
           )}
-        </div>
+        </section>
       ) : filteredPapers.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {pagedPapers.map((paper) => {
-            const isUploader = Boolean(currentUser?.id && paper.submittedBy?.id === currentUser.id);
-            return (
-              <PaperCard
-                key={paper.id}
-                paper={paper}
-                canManage={isUploader}
-                onSelect={onSelectPaper}
-                onDownload={onDownloadPaper}
-                onBookmark={onBookmarkPaper}
-                onAddToProject={(p) => setSelectedPaperForProject(p)}
-                onCompare={(p) => setComparePaper(p)}
-                onEdit={(p) => setEditingPaper(p)}
-                onDelete={(p) => {
-                  setDeleteError(null);
-                  setConfirmDeletePaper(p);
-                }}
-                isBookmarked={savedPaperIds.includes(paper.id)}
-                isDownloading={Boolean(downloadingPaperIds?.has(paper.id))}
-              />
-            );
+              const isUploader = Boolean(currentUser?.id && paper.submittedBy?.id === currentUser.id);
+              return (
+                <PaperCard
+                  key={paper.id}
+                  paper={paper}
+                  canManage={isUploader}
+                  onSelect={onSelectPaper}
+                  onDownload={onDownloadPaper}
+                  onBookmark={onBookmarkPaper}
+                  onAddToProject={(selected) => setSelectedPaperForProject(selected)}
+                  onCompare={(selected) => setComparePaper(selected)}
+                  onEdit={(selected) => setEditingPaper(selected)}
+                  onDelete={(selected) => {
+                    setDeleteError(null);
+                    setConfirmDeletePaper(selected);
+                  }}
+                  isBookmarked={savedPaperIds.includes(paper.id)}
+                  isDownloading={Boolean(downloadingPaperIds?.has(paper.id))}
+                />
+              );
             })}
           </div>
+
           {totalPages > 1 && (
             <nav
               aria-label="Question paper pages"
-              className="flex items-center justify-center gap-3 pt-2 text-xs text-[var(--text-secondary)]"
+              className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[var(--border-divider)]"
             >
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => goToPage(currentPage - 1)}
-                className="btn-outline h-10 px-4 rounded-xl font-semibold disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <span aria-live="polite">Page {currentPage} of {totalPages}</span>
-              <button
-                type="button"
-                disabled={currentPage === totalPages}
-                onClick={() => goToPage(currentPage + 1)}
-                className="btn-outline h-10 px-4 rounded-xl font-semibold disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
+              <span className="text-xs text-[var(--text-muted)]">
+                Page {currentPage} of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => goToPage(currentPage - 1)}
+                  className="btn-outline min-h-10 px-4 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => goToPage(currentPage + 1)}
+                  className="btn-outline min-h-10 px-4 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
             </nav>
           )}
         </>
       ) : (
-        <div className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-xl p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
+        <section className="bg-[var(--surface-main)] border border-[var(--border-divider)] rounded-2xl p-8 sm:p-12 text-center space-y-3 shadow-[var(--shadow-card)]">
           <div className="w-10 h-10 rounded-xl bg-[var(--surface-elevated)] flex items-center justify-center mx-auto text-[var(--text-muted)]">
             <FileText className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">No question papers found</h3>
-          <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
-            Try adjusting your search query to discover available question papers.
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            {hasActiveFilters ? 'No papers match your search' : 'No papers available yet'}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+            {hasActiveFilters
+              ? 'Try a different subject, board, class, year, or chapter.'
+              : 'There are no published papers to show right now. Check back later.'}
           </p>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="btn-outline px-4 py-1.5 font-semibold text-xs rounded-lg shadow-xs cursor-pointer"
+              className="btn-charcoal px-4 py-2 font-semibold text-xs rounded-lg cursor-pointer"
             >
               Clear search
             </button>
           )}
-        </div>
+        </section>
       )}
 
       {/* Add To Project Modal */}
@@ -393,6 +442,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           }}
         />
       )}
+
       {/* Paper Compare Modal */}
       {comparePaper && (
         <PaperCompareModal
@@ -401,9 +451,9 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           initialLeftPaper={comparePaper}
           allPapers={visiblePapers}
           onClose={() => setComparePaper(null)}
-          onDownloadPaper={(p) => onDownloadPaper(p)}
+          onDownloadPaper={(paper) => onDownloadPaper(paper)}
         />
       )}
-    </div>
+    </main>
   );
 };
