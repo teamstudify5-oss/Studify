@@ -142,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCommandCenter}
-                  className="md:hidden min-h-[38px] min-w-[38px] p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
+                  className="md:hidden h-10 min-w-10 p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
                   title="Quick Search (Cmd+K)"
                   aria-label="Quick Search"
                 >
@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCommandCenter}
-                  className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl btn-outline text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
+                  className="hidden md:flex items-center gap-2 px-3 h-10 rounded-xl btn-outline text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
                   title="Quick Search (Cmd+K)"
                 >
                   <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" />
@@ -166,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => handleNavClick('workspace')}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`hidden sm:flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 currentTab === 'workspace'
                   ? 'bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/30'
                   : 'btn-outline'
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={handleRateAppClick}
-                className="min-h-[38px] min-w-[38px] p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer group"
+                className="h-10 min-w-10 p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer group"
                 title="Rate Studify"
                 aria-label="Rate Studify"
               >
@@ -194,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-h-[38px] min-w-[38px] p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
+              className="h-10 min-w-10 p-2 rounded-xl btn-outline flex items-center justify-center cursor-pointer"
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
               aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
             >
@@ -210,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                  className="flex items-center gap-2 px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl btn-outline text-xs font-medium cursor-pointer"
+                  className="flex items-center gap-2 px-2 sm:px-3 h-10 rounded-xl btn-outline text-xs font-medium cursor-pointer"
                 >
                   <div className="w-6 h-6 rounded-lg bg-[var(--accent-blue-bg)] text-[var(--color-blue)] border border-[var(--color-blue)]/25 flex items-center justify-center font-bold text-[10px] shrink-0">
                     {currentUser?.avatarInitials}
@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setCurrentTab('login')}
-                className="px-3.5 py-2 sm:px-4 btn-primary text-xs font-semibold rounded-xl shadow-xs shrink-0 cursor-pointer"
+                className="px-3.5 sm:px-4 h-10 btn-primary text-xs font-semibold rounded-xl shadow-xs shrink-0 cursor-pointer"
               >
                 Sign In
               </button>
