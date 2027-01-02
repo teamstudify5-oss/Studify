@@ -202,7 +202,7 @@ export const BrowsePage: React.FC<BrowsePageProps> = ({
           <Search className="w-4 h-4 text-[var(--text-muted)] ml-3.5 shrink-0" />
           <input
             aria-label="Search question papers"
-            type="search"
+            type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search subject, board, class, year, or chapter"
