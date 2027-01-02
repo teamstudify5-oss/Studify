@@ -467,9 +467,9 @@ export const UploadPage: React.FC<UploadPageProps> = ({
       )}
 
       {quota && (
-        <div className="p-3.5 rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3 text-xs">
-          <div className="space-y-0.5">
-            <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--surface-main)] border border-[var(--border-divider)] shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5 flex-1 basis-56">
+            <div className="font-semibold text-[var(--text-primary)] flex flex-wrap items-center gap-1.5">
               <span>PDF Contribution Progress:</span>
               <span className="font-mono text-[var(--color-blue)] font-bold">{quota.currentCycleUploads}/2 uploaded</span>
             </div>
